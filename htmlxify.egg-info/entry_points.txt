@@ -1,0 +1,3 @@
+[console_scripts]
+htmlxify = htmlxify.cli:main
+htmlxify-lsp = language_server.server:start_server

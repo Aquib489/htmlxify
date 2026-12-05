@@ -1,0 +1,86 @@
+
+// Start: One or more top-level elements
+start: element+
+
+// Element syntax: tag[.class][#id][(attrs)][{body}]
+element: tag_with_selectors attributes? body?
+
+// Tag with optional selectors
+tag_with_selectors: WORD class_sel* id_sel?
+
+// Class selector: .classname
+class_sel: "." WORD
+
+// ID selector: #idname
+id_sel: "#" WORD
+
+// ============================================================
+// ATTRIBUTES
+// ============================================================
+
+attributes: "(" attr_list ")"
+
+attr_list: attribute ("," attribute)*
+
+// Support both key:value and boolean attributes (key only)
+attribute: attr_key ":" attr_value -> key_value_attr
+         | attr_key -> boolean_attr
+
+attr_key: SPECIAL_ATTR | WORD
+
+attr_value: STRING | NUMBER | WORD
+
+// ============================================================
+// BODY (Content)
+// ============================================================
+
+body: "{" body_content "}"
+
+// body_content: Items can be full elements or text
+body_content: body_item*
+
+// body_item: Try element first, then text
+body_item: full_element   -> body_element
+         | text_content   -> body_text
+
+// full_element: Has either attributes, body, or both (this disambiguates from plain text)
+full_element: WORD class_sel* id_sel? (attributes body | attributes | body)
+
+// text_content: Text chunks or plain words
+text_content: text_token+
+
+text_token: ESCAPED_OPEN_BRACE 
+          | ESCAPED_CLOSE_BRACE 
+          | ESCAPED_OPEN_PAREN 
+          | ESCAPED_CLOSE_PAREN
+          | TEXT_CHUNK 
+          | SLASH
+          | WORD
+
+// ============================================================
+// TERMINALS
+// ============================================================
+
+SPECIAL_ATTR.10: "⚡-call" | "⚡-data" | "@-call" | "@-data"
+
+// Escaped special characters
+ESCAPED_OPEN_BRACE.9: "/{"
+ESCAPED_CLOSE_BRACE.9: "/}"
+ESCAPED_OPEN_PAREN.9: "/("
+ESCAPED_CLOSE_PAREN.9: "/)"
+
+SLASH.8: "/"
+
+STRING.8: /"[^"]*"/ | /'[^']*'/
+
+NUMBER.7: /-?\d+\.?\d*/
+
+WORD.6: /[a-zA-Z_][a-zA-Z0-9_-]*/
+
+// Text content - matches any sequence of non-structural characters
+// Includes: emojis, special chars, letters, numbers, punctuation
+// Excludes: { } ( ) / and whitespace (requires escaping or separate handling)
+TEXT_CHUNK.1: /[^\s{}()\n\/]+/
+
+%import common.WS
+%ignore WS
