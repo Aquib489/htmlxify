@@ -1,12 +1,16 @@
 ---
 name: htmlxify
-description: Write static HTML pages in htmlxify's compact brace syntax and compile them. Smaller source than verbose HTML; auto-generates CSS/JS boilerplate. Use when the user asks to use htmlxify or to create or edit .htmlxify files.
+description: Write static HTML pages in htmlxify's compact brace syntax and compile them to HTML+CSS+JS. Use when the user asks to use htmlxify, save tokens building web pages, or create/edit .htmlxify files.
 compatibility: Python 3.8+, htmlxify>=1.0.9
 ---
 
 # htmlxify
 
 Install once: `pip install "htmlxify>=1.0.9"`
+
+Install this skill: copy this directory into your agent's skills folder —
+Claude Code: `~/.claude/skills/htmlxify/`, Cursor/Codex/OpenCode:
+their respective skills directories (or `.agents/skills/` where supported).
 
 Write `page.htmlxify`, then run `python scripts/build.py page.htmlxify dist/`.
 If it fails, fix the reported line and rebuild. Never claim success without a passing build.

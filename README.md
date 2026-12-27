@@ -76,6 +76,20 @@ Every character an agent generates costs tokens — and tokens cost money, laten
 - **Small diffs** — edits touch a few characters of source instead of re-indenting nested HTML.
 - **Built-in skill** — `Skill/` ships an agent skill (`SKILL.md` + `scripts/build.py`) so AI tools can write and compile HTMLXIFY correctly on the first try.
 
+### Using the agent skill
+
+The `Skill/` directory follows the standard agent-skill layout (`SKILL.md` + scripts) and works with Claude Code, Cursor, Codex, OpenCode, and other agents that support skill directories:
+
+```bash
+# Claude Code
+cp -r Skill ~/.claude/skills/htmlxify
+
+# Other agents: copy Skill/ into their skills directory
+# (e.g. .agents/skills/htmlxify/ in the project, or the tool's global skills folder)
+```
+
+The skill's `description` frontmatter tells the agent when to load it; `scripts/build.py` is a thin wrapper around `htmlxify --quiet` that emits all artifacts (`.html`, `.css`, `.js`, `.map`).
+
 ## ✨ Key Features
 
 - ✅ **Compact Syntax** - brace/selector shorthand, ~28% less source than verbose HTML on benchmark pages (see [BENCHMARK.md](BENCHMARK.md))
