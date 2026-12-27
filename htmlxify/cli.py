@@ -178,7 +178,7 @@ def main():
     parser.add_argument(
         '--version',
         action='version',
-        version='htmlxify Compiler 1.4.0'
+        version='htmlxify Compiler 1.4.1'
     )
 
     parser.add_argument(

@@ -646,3 +646,30 @@ def test_use_same_partial_twice_scoped(tmp_path):
     ast['vars'] = collect_vars(ast)
     html, _ = HTMLGenerator(ast, 't').generate()
     assert 'first' in html and 'second' in html
+
+
+# ---------- 1.4.1: comment stripping + theme opt-out ----------
+
+def test_line_comments_stripped():
+    from htmlxify.utils.server_logic import ServerLogicPreprocessor
+    out = ServerLogicPreprocessor().preprocess('body {\n  // a comment\n  p { Hi }\n  // another\n}')
+    assert '//' not in out
+    assert 'p { Hi }' in out
+
+
+def test_line_comment_midline_preserved():
+    from htmlxify.utils.server_logic import ServerLogicPreprocessor
+    out = ServerLogicPreprocessor().preprocess('p { see http://x.com }')
+    assert 'http://x.com' in out
+
+
+def test_theme_none_skips_default_theme():
+    ast = _compile_file_source('html(theme: "none") { body { p { Hi } } }')
+    css = CSSGenerator(ast).generate()
+    assert '#0066cc' not in css and 'theme: none' in css
+
+
+def test_theme_default_keeps_default_theme():
+    ast = _compile_file_source('html { body { p { Hi } } }')
+    css = CSSGenerator(ast).generate()
+    assert '#0066cc' in css

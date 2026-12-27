@@ -527,10 +527,31 @@ footer {
         self.keyframes: List[str] = []
         self._custom_keyframes: Set[str] = set()
     
+    MINIMAL_RESET = """/* theme: none — default theme disabled, minimal reset only */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+img, video { max-width: 100%; height: auto; }
+"""
+
+    def _theme(self) -> str:
+        """Read theme: attr on the <html> element ('default'|'none')."""
+        def find(node):
+            if not isinstance(node, dict):
+                return None
+            if node.get('type') == 'Element' and node.get('tag') == 'html':
+                return str(node.get('attributes', {}).get('theme', 'default'))
+            for c in node.get('children', []):
+                r = find(c)
+                if r is not None:
+                    return r
+            return None
+        return find(self.ast) or 'default'
+
     def generate(self) -> str:
         """Generate CSS from AST"""
-        # Start with default styles
-        css = self.DEFAULT_STYLES
+        # Start with default styles (skippable via html(theme: "none"))
+        theme = self._theme()
+        css = self.MINIMAL_RESET if theme == 'none' else self.DEFAULT_STYLES
         
         # Extract any custom styles
         self._extract_styles(self.ast)

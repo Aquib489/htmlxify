@@ -150,6 +150,9 @@ class ServerLogicPreprocessor:
         self._vars: Dict[str, Any] = dict(initial_vars or {})
 
     def preprocess(self, source: str) -> str:
+        # Strip full-line // comments before directive processing.
+        # Runs after escape/css/js extraction, so raw blocks are safe.
+        source = re.sub(r'(?m)^[ \t]*//[^\n]*', '', source)
         return self._process(source)
 
     # -- scanning helpers ----------------------------------------------------

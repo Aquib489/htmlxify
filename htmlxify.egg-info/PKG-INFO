@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: htmlxify
-Version: 1.4.0
+Version: 1.4.1
 Summary: htmlxify - Token-efficient markup language that compiles to HTML, CSS, and JavaScript. Less code, faster builds.
 Home-page: https://pypi.org/project/htmlxify/
 Author: Aquib489
