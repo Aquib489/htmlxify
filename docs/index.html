@@ -135,7 +135,7 @@ html, _map = HTMLGenerator(ast, 'input.htmlxify').generate()
 css = CSSGenerator(ast).generate()
 js = JSGenerator(ast).generate()
 for name, content in [('html', html), ('css', css), ('js', js)]:
-    open(f'/tmp/out.{name}', 'w', encoding='utf-8').write(content or '')
+    open(f'/tmp/input.{name}', 'w', encoding='utf-8').write(content or '')
 print('OK')
 `;
 
@@ -149,17 +149,21 @@ async function compile() {
     const out = await pyodide.runPythonAsync(COMPILE_PY);
     const results = {};
     for (const ext of ['html', 'css', 'js']) {
-      try { results[ext] = pyodide.FS.readFile(`/tmp/out.${ext}`, { encoding: 'utf-8' }); }
+      try { results[ext] = pyodide.FS.readFile(`/tmp/input.${ext}`, { encoding: 'utf-8' }); }
       catch (e) { results[ext] = ''; }
     }
     show('html', results.html);
     document.getElementById('css').textContent = results.css;
     document.getElementById('js').textContent = results.js;
 
-    // Live preview: inline the CSS, rewrite asset links to data/blob where possible.
+    // Live preview: swap the generated asset references for inline content.
     let html = results.html || '';
     if (results.css) {
-      html = html.replace('</head>', `<style>${results.css}</style></head>`);
+      html = html.replace(/<link rel="stylesheet" href="[^"]*\.css">/,
+        `<style>${results.css}</style>`);
+      if (!html.includes('<style>')) {
+        html = html.replace('</head>', `<style>${results.css}</style></head>`);
+      }
     }
     if (results.js) {
       html = html.replace(/<script src="[^"]*\.js"><\/script>/, `<script>${results.js}<\/script>`);

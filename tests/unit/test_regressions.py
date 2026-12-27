@@ -84,13 +84,13 @@ def test_multi_space_preserved():
 def test_javascript_href_dropped():
     _, html, *_ = compile_src('a(href: "javascript:alert(1)") { x }')
     assert 'javascript:' not in html
-    assert 'href' not in html
+    assert 'href="javascript' not in html
 
 
 def test_javascript_href_obfuscated_dropped():
     _, html, *_ = compile_src('a(href: "java\tscript:alert(1)") { x }')
     assert 'javascript:' not in html.replace('\t', '')
-    assert 'href' not in html
+    assert 'href="java' not in html
 
 
 def test_vbscript_dropped():
@@ -270,3 +270,21 @@ def test_output_naming(tmp_path):
     assert not (out / 'page.htmlify').exists()
     assert not (out / 'page.cssify').exists()
     assert not (out / 'page.jsify').exists()
+
+
+# ---------- Asset linking (10.8) ----------
+
+def test_html_links_css_and_js():
+    _, html, *_ = compile_src('html { head { title { T } } body { p { Hi } } }')
+    assert 'rel="stylesheet"' in html
+    assert 'href="test.css"' in html
+    assert '<script src="test.js"></script>' in html
+
+
+def test_no_duplicate_assets_when_user_links():
+    _, html, *_ = compile_src(
+        'html { head { link(rel: "stylesheet", href: "custom.css") } body { p { Hi } } }'
+    )
+    # author's own stylesheet wins; compiler doesn't add a second one
+    assert html.count('rel="stylesheet"') == 1
+    assert 'test.css' not in html

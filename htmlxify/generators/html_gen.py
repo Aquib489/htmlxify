@@ -5,6 +5,7 @@ Security: All text is HTML-escaped to prevent XSS
 
 import html as html_escape_module
 import re
+from pathlib import Path
 from typing import Dict, Any, List, Tuple
 import json
 
@@ -61,6 +62,7 @@ class HTMLGenerator:
         
         # Combine output
         html_code = ''.join(self.output)
+        html_code = self._inject_asset_tags(html_code)
         
         # Simple source map (line mappings only)
         source_map = json.dumps({
@@ -72,6 +74,40 @@ class HTMLGenerator:
         })
         
         return html_code, source_map
+    
+    def _inject_asset_tags(self, html_code: str) -> str:
+        """
+        Reference the sibling .css/.js files the compiler emits alongside
+        the .html, so generated pages are styled and interactive out of
+        the box. Skips injection if the author already linked a stylesheet
+        or included a <script> tag themselves.
+        """
+        stem = Path(self.filename).stem
+        css_href = f'{stem}.css'
+        js_src = f'{stem}.js'
+        
+        # Stylesheet link
+        if 'rel="stylesheet"' not in html_code and css_href not in html_code:
+            link_tag = f'  <link rel="stylesheet" href="{css_href}">\n'
+            if '</head>' in html_code:
+                html_code = html_code.replace('</head>', link_tag + '  </head>', 1)
+            elif '<head' not in html_code:
+                # Fragment-style output: put it right after the doctype
+                html_code = html_code.replace(
+                    '<!DOCTYPE html>\n', '<!DOCTYPE html>\n' + link_tag, 1
+                )
+        
+        # Script tag
+        if '<script' not in html_code:
+            script_tag = f'<script src="{js_src}"></script>\n'
+            if '</body>' in html_code:
+                html_code = html_code.replace('</body>', '  ' + script_tag + '</body>', 1)
+            elif '</html>' in html_code:
+                html_code = html_code.replace('</html>', script_tag + '</html>', 1)
+            else:
+                html_code += script_tag
+        
+        return html_code
     
     def _generate_node(self, node: Any, depth: int = 0):
         """Recursively generate HTML from node"""

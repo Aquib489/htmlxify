@@ -1,12 +1,12 @@
 ---
 name: htmlxify
 description: Write static HTML pages in htmlxify's compact brace syntax and compile them. Smaller source than verbose HTML; auto-generates CSS/JS boilerplate. Use when the user asks to use htmlxify or to create or edit .htmlxify files.
-compatibility: Python 3.8+, htmlxify>=1.0.7
+compatibility: Python 3.8+, htmlxify>=1.0.8
 ---
 
 # htmlxify
 
-Install once: `pip install "htmlxify>=1.0.7"`
+Install once: `pip install "htmlxify>=1.0.8"`
 
 Write `page.htmlxify`, then run `python scripts/build.py page.htmlxify dist/`.
 If it fails, fix the reported line and rebuild. Never claim success without a passing build.

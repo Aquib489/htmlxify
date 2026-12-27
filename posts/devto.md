@@ -34,11 +34,11 @@ I wrote 4 sample pages (landing, form, invoice, article) in both htmlxify and eq
 | invoice | 579 | 832 | 30% |
 | landing | 780 | 1,121 | 30% |
 
-**~28% less source overall** — but honest caveats:
+**~28% less source overall** (character counts, not tokens) — but honest caveats:
 
-- Against *hand-minified* HTML the gap nearly disappears (~6% on the original README example). If your baseline is already tight HTML, htmlxify isn't a token win.
+- Against *hand-minified* HTML the gap nearly disappears — about 6% on the README example without whitespace; not benchmarked across pages. If your baseline is already tight HTML, htmlxify isn't a source-size win.
 - Prose-heavy content (articles) benefits least.
-- The compiler also emits ~17KB of CSS/JS boilerplate the author never writes — real token savings *if* you'd otherwise generate equivalent assets.
+- The compiler also emits ~7KB of CSS boilerplate per page that the author never writes — the JS output is only ~21 bytes unless you use `⚡-call`/`⚡-data`, then ~4KB. Real token savings *if* you'd otherwise generate equivalent assets.
 - I used chars/4 as a token proxy; a real tiktoken benchmark is on the roadmap.
 
 ## Try it
@@ -48,6 +48,6 @@ I wrote 4 sample pages (landing, form, invoice, article) in both htmlxify and eq
 
 ## What's still weak
 
-Generated HTML doesn't yet `<link>` its own CSS/JS (filed as issue #1), `install_requires` is heavier than it should be (#2), and the LSP is experimental. v1.0.7 is on PyPI.
+Generated HTML now links its own CSS/JS automatically (just fixed), `install_requires` is heavier than it should be (#2), and the LSP is experimental. v1.0.8 is on PyPI.
 
 If you've benchmarked DSL-vs-HTML token costs yourself, I'd love to compare methodologies — the char-count proxy is the weakest part of mine.
