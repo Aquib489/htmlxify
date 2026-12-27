@@ -209,9 +209,21 @@ class HTMLGenerator:
                 self.output.append(f' data-fetch="{safe_val}"')
                 continue
             
-            if str(key) == 'into' and has_fetch:
+            if str(key) == 'into' and (has_fetch or has_api_call):
                 safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
                 self.output.append(f' data-into="{safe_val}"')
+                continue
+            
+            # route: hash routing -> shown only when location.hash matches
+            if str(key) == 'route':
+                safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
+                self.output.append(f' data-route="{safe_val}"')
+                continue
+            
+            # refresh: poll interval in seconds for fetch: sources
+            if str(key) == 'refresh' and has_fetch:
+                safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
+                self.output.append(f' data-refresh="{safe_val}"')
                 continue
             
             # API call / fetch options

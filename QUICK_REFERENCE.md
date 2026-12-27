@@ -108,6 +108,20 @@ div(fetch: "/todos", into: "todos") { Loading... }
 // GETs API_BASE_URL + "/todos" on load, stores JSON under "todos",
 // then each:/if: re-render. method:/params: also work with fetch:.
 // Absolute URLs (https://...) bypass API_BASE_URL.
+// refresh: "5" re-fetches every 5s; js{} can call window.__htmlxifyRefresh().
+
+section(route: "/about") { About }   // hash routing: shown only at #/about
+// route: "/" matches the empty hash. Nav links: a(href: "#/about").
+
+ul {                                // nested each: inner key resolves
+  li(each: "groups") {              // against the parent $item
+    h3 { $item.name }
+    ul { li(each: "$item.items") { $item } }
+  }
+}
+// $item/$index also interpolate inside attribute values:
+// a(each: "links", href: "/u/$item.id") { $item.name }
+// While a ⚡-call runs, the element gets disabled + data-loading="true".
 
 form {
   input(name: "email")

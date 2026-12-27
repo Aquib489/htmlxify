@@ -20,10 +20,15 @@ html {
 
 and get `index.html` + `index.css` + `index.js` out.
 
-What it actually does:
+What it actually does (v1.3.x — it grew into a small templating language, not just markup shorthand):
+- Variables (`set(site: "Acme")` + `$site`), partials (`use(name: "nav")` from `partials/` dirs), project mode (`htmlxify src/ out/`)
+- Author `css{...}`/`js{...}` blocks for real stylesheets and scripts
+- Client-side directives: `if:`/`each:` (reactive, nested loops supported), `fetch:` data sources with polling, `route:` hash routing for multi-view pages
+- Forms: `⚡-call` inside a `<form>` submits fields as JSON; API calls support `method:`/`params:`/`into:`
+- 12 animation presets incl. 3D (`flip3d`, `rotate3d`, `cardflip`, `float3d`)
 - Single-pass Lark parser, deterministic output, `pip install htmlxify` → `htmlxify file.htmlxify out/`
-- Auto-generates doctype/head boilerplate, a ~7KB responsive stylesheet, and a JS runtime (tiny — 21 bytes — unless you use `⚡-call`/`⚡-data`, then ~4KB)
-- Ships an agent skill (`Skill/SKILL.md` + build script) so coding assistants can write and compile it correctly
+- Auto-generates doctype/head boilerplate, a ~7KB responsive stylesheet, and a JS runtime (tiny — ~21 bytes — unless you use the dynamic features)
+- Ships an agent skill (`Skill/SKILL.md`) so coding assistants can write and compile it correctly
 - Whitespace-faithful text: `and/or`, `(parens)`, `$5` need no escaping
 - Experimental LSP for VS Code/Neovim/etc.
 
@@ -39,6 +44,6 @@ What's weak / known issues:
 - LSP is experimental
 
 Playground (compiles in-browser via Pyodide): https://aquib489.github.io/htmlxify/
-Repo: https://github.com/Aquib489/htmlxify — GPL-3.0, 67 unit tests passing, v1.0.9 on PyPI.
+Repo: https://github.com/Aquib489/htmlxify — GPL-3.0, 105 tests passing, v1.3.1 on PyPI.
 
 Happy to answer questions about the grammar or the benchmark methodology.

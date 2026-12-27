@@ -452,3 +452,84 @@ def test_each_rerenders_on_dataupdate():
 def test_no_fetch_no_fetch_runtime():
     _, _, _, js = compile_src('p { Hello }')
     assert '[data-fetch]' not in js
+
+
+# ---------- Gap fixes: refresh, nested each, hash routing ----------
+
+def test_fetch_refresh_attr():
+    _, html, _, js = compile_src('div(fetch: "/t", into: "t", refresh: "5") { X }')
+    assert 'data-refresh="5"' in html
+    assert 'setInterval' in js
+    assert '__htmlxifyRefresh' in js
+
+
+def test_refresh_without_fetch_is_plain_attr():
+    _, html, *_ = compile_src('div(refresh: "5") { X }')
+    assert 'data-refresh' not in html
+
+
+def test_route_attrs_and_runtime():
+    _, html, _, js = compile_src(
+        'section(route: "/about") { A } section(route: "/") { H }')
+    assert 'data-route="/about"' in html
+    assert 'data-route="/"' in html
+    assert '__applyRoutes' in js
+    assert 'hashchange' in js
+
+
+def test_nested_each_scoped_lookup():
+    _, _, _, js = compile_src(
+        'ul { li(each: "groups") { ul { li(each: "$item.items") { $item } } } }')
+    assert '__renderNestedEach' in js
+    assert '__insideEachTemplate' in js
+    assert "key.charAt(0) === '$'" in js
+
+
+def test_each_skips_detached_templates():
+    _, _, _, js = compile_src('li(each: "items") { $item }')
+    assert 'tpl.isConnected' in js
+
+
+# ---------- Runtime smoke tests ----------
+
+def test_generated_js_passes_node_check(tmp_path):
+    """Every runtime feature combined must produce syntactically valid JS"""
+    import shutil, subprocess
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('node not installed')
+    _, _, _, js = compile_src('''
+        html {
+          body {
+            div(fetch: "/todos", into: "todos", refresh: "5") { Loading }
+            section(route: "/about") { A }
+            ul { li(each: "groups") { h3 { $item.name } ul { li(each: "$item.items") { $item } } } }
+            form { input(name: "e") button(⚡-call: "sub", into: "result") { Go } }
+            p(if: "ok") { Yes }
+          }
+        }''')
+    f = tmp_path / 'out.js'
+    f.write_text(js, encoding='utf-8')
+    r = subprocess.run([node, '--check', str(f)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def test_api_into_binding_attrs():
+    _, html, *_ = compile_src('button(⚡-call: "getUsers", into: "users") { Load }')
+    assert 'data-into="users"' in html
+    _, _, _, js = compile_src('button(⚡-call: "getUsers", into: "users") { Load }')
+    assert 'dataBindings[into]' in js
+    assert 'dataUpdate' in js
+
+
+def test_api_handler_loading_state():
+    _, _, _, js = compile_src('button(⚡-call: "ping") { Go }')
+    assert "setAttribute('data-loading', 'true')" in js
+    assert 'removeAttribute' in js or "removeAttribute('data-loading')" in js
+    assert 'finally' in js
+
+
+def test_each_attr_interpolation_runtime():
+    _, _, _, js = compile_src('a(each: "links") { x }')
+    assert '__substitute' in js
+    assert 'el.attributes' in js

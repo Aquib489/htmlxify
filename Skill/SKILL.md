@@ -52,7 +52,10 @@ html {
 - Variables: `set(key: "value")` anywhere; interpolate with `$key` in text and `"$key"`/`"${key}"` in quoted attrs. Unknown `$names` stay literal (needed for `each`).
 - Partials: `use(name: "nav", title: "Hi")` inlines `partials/nav.htmlxify` (also `_partials/`, `components/`, or same dir). Extra attrs become variables inside the partial.
 - Directives: `if: "key"` hides element when `window.__HTMLXIFY_DATA.key`/`dataBindings.key` is falsy; `each: "key"` repeats element per array item with `$item`, `$item.field`, `$index`. Both re-render on `dataUpdate`.
-- Dynamic data: `div(fetch: "/todos", into: "todos")` GETs on load into `__HTMLXIFY_DATA`/bindings (absolute `https://` URLs bypass API_BASE_URL). `method:`/`params:` also work with `fetch:`.
+- Dynamic data: `div(fetch: "/todos", into: "todos")` GETs on load into `__HTMLXIFY_DATA`/bindings (absolute `https://` URLs bypass API_BASE_URL). `method:`/`params:` also work with `fetch:`; `refresh: "5"` polls every 5s; `window.__htmlxifyRefresh()` re-fetches manually from `js{}`.
+- Routing: `section(route: "/about")` shows only at `#/about`; `route: "/"` is the default page. Link with `a(href: "#/about")`.
+- Nested `each:`: inner `each: "$item.sub"` (or a field name on the parent item) loops over the parent item's array. `$item`/`$index` interpolate in text AND attribute values.
+- API `into:`: `⚡-call: "ep", into: "key"` stores the JSON response as a binding so `each:`/`if:` can render it. Element gets `disabled`+`data-loading` while fetching.
 - Forms: `⚡-call` inside a `form` fires on submit and sends all fields as JSON; outside a form it auto-fires on load.
 - API calls: `button(⚡-call: "ep", method: "GET", params: "a=1")` — method defaults POST, params append to URL.
 - Animations: `animate: "name duration timing"` — presets: fade, slide, bounce, spin, float, pulse, shake, glow, flip3d, rotate3d, cardflip, float3d. Custom names get a default fade keyframes; define your own via `css{ @keyframes ... }`.

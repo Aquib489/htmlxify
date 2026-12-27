@@ -347,7 +347,28 @@ div(fetch: "/todos", into: "todos") { Loading... }
 ul { li(each: "todos") { $item.name } }
 ```
 
-Absolute `https://` URLs bypass `API_BASE_URL`; `method:`/`params:` work with `fetch:` too. The element gets `data-loaded`/`data-fetch-error` attributes so you can style loading/error states in `css{}`.
+Absolute `https://` URLs bypass `API_BASE_URL`; `method:`/`params:` work with `fetch:` too. The element gets `data-loaded`/`data-fetch-error` attributes so you can style loading/error states in `css{}`. Add `refresh: "5"` to poll every 5 seconds, or call `window.__htmlxifyRefresh()` from a `js{}` block for manual refreshes.
+
+**Hash routing** — `route:` shows a section only when `location.hash` matches, giving you multi-view pages in a single file:
+
+```markup
+section(route: "/") { Home }
+section(route: "/about") { About }
+a(href: "#/about") { About }
+```
+
+**Nested `each:`** — inner loops resolve their key against the parent item, so tree data works. `$item`/`$index` interpolate in text *and* attribute values (`a(href: "/u/$item.id")`):
+
+```markup
+ul { li(each: "groups") { h3 { $item.name } ul { li(each: "$item.items") { $item } } } }
+```
+
+**API responses as data** — `into:` on a `⚡-call` stores the JSON response as a binding, so `each:`/`if:` can render it (same mechanism as `fetch:`). While any API call runs, the element is `disabled` and gets `data-loading="true"` for spinner styling:
+
+```markup
+button(⚡-call: "getUsers", into: "users") { Load }
+ul { li(each: "users") { $item.name } }
+```
 
 **Forms** — a `⚡-call` element inside a `<form>` fires on submit (not page load) and sends all form fields as JSON:
 

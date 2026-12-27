@@ -21,7 +21,9 @@ html {
 }
 ```
 
-`htmlxify page.htmlxify out/` produces `page.html`, `page.css`, `page.js`. `pip install htmlxify`, Python 3.8+, 73 tests.
+`htmlxify page.htmlxify out/` produces `page.html`, `page.css`, `page.js`. `pip install htmlxify`, Python 3.8+, 105 tests.
+
+Since the benchmark, it grew into a small templating language: `set()` variables, `use()` partials, `css{}`/`js{}` author blocks, reactive `if:`/`each:` directives (nested loops work), `fetch:` data sources with polling, `route:` hash routing, JSON form submission via `⚡-call`, and 2D/3D animation presets. Project mode compiles a whole `src/` directory.
 
 ## What the benchmark actually showed
 
@@ -48,6 +50,6 @@ I wrote 4 sample pages (landing, form, invoice, article) in both htmlxify and eq
 
 ## What's still weak
 
-`install_requires` is now just the 3 runtime deps (fixed in 1.0.9), and the LSP is experimental. v1.0.9 is on PyPI.
+`install_requires` is just the 3 runtime deps (fixed in 1.0.9), the LSP is experimental, and directives are client-side only — no compile-time conditionals or loops. v1.3.1 is on PyPI.
 
 If you've benchmarked DSL-vs-HTML token costs yourself, I'd love to compare methodologies — the char-count proxy is the weakest part of mine.

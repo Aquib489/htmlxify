@@ -21,6 +21,7 @@ class JSGenerator:
         self.data_bindings: Set[str] = set()
         self.has_directives: bool = False
         self.has_fetch: bool = False
+        self.has_route: bool = False
     
     def generate(self) -> str:
         """Generate all JavaScript"""
@@ -31,6 +32,8 @@ class JSGenerator:
         self._generate_data_bindings()
         if self.has_fetch:
             self._generate_fetch_runtime()
+        if self.has_route:
+            self._generate_route_runtime()
         if self.has_directives:
             self._generate_directive_runtime()
         if self.api_calls or self.data_bindings or self.has_fetch:
@@ -92,6 +95,10 @@ class JSGenerator:
             # fetch: data sources need the fetch runtime
             if 'fetch' in attrs:
                 self.has_fetch = True
+            
+            # route: hash-routed sections need the route runtime
+            if 'route' in attrs:
+                self.has_route = True
         
         # Recurse
         for child in node.get('children', []):
@@ -149,6 +156,8 @@ const apiHandlers = {
             ep_path = json.dumps('/' + ep)                # safe URL path literal
             ep_path_slash = json.dumps('/' + ep + '/')
             code += f"""  {ep_json}: async function(element) {{
+    element.disabled = true;
+    element.setAttribute('data-loading', 'true');
     try {{
       const plan = element.getAttribute('data-plan');
       const method = (element.getAttribute('data-api-method') || 'POST').toUpperCase();
@@ -176,7 +185,16 @@ const apiHandlers = {
       
       const data = await response.json();
       console.log({ep_json} + ' response:', data);
-      
+
+      // into: stores the response as a binding so each:/if: can use it
+      const into = element.getAttribute('data-into');
+      if (into) {{
+        if (typeof dataBindings !== 'undefined') dataBindings[into] = data;
+        window.__HTMLXIFY_DATA = window.__HTMLXIFY_DATA || {{}};
+        window.__HTMLXIFY_DATA[into] = data;
+        document.dispatchEvent(new CustomEvent('dataUpdate', {{ detail: {{ key: into }} }}));
+      }}
+
       // Update element with response data
       const parent = element.closest('[data-container]') || element.parentElement;
       if (parent) {{
@@ -188,6 +206,9 @@ const apiHandlers = {
     }} catch (error) {{
       console.error({ep_json} + ' error:', error);
       element.textContent = 'Error: ' + error.message;
+    }} finally {{
+      element.disabled = false;
+      element.removeAttribute('data-loading');
     }}
   }},
 """
@@ -255,36 +276,66 @@ function updateBinding(key, value) {
     def _generate_fetch_runtime(self):
         """Runtime for fetch: data sources — loads JSON into bindings on page load"""
         code = """// fetch: data sources
-// Elements with data-fetch load a URL on page load and store the result
-// under data-into (default: the path itself). Results land in
-// window.__HTMLXIFY_DATA and dataBindings, then a dataUpdate event fires
-// so if:/each: directives re-render automatically.
-document.addEventListener('DOMContentLoaded', async function() {
-  const els = Array.from(document.querySelectorAll('[data-fetch]'));
-  await Promise.all(els.map(async function(el) {
-    const path = el.getAttribute('data-fetch');
-    const into = el.getAttribute('data-into') || path;
-    try {
-      let url = /^https?:\\/\\//.test(path) ? path : API_BASE_URL + path;
-      const method = (el.getAttribute('data-api-method') || 'GET').toUpperCase();
-      const params = el.getAttribute('data-api-params') || '';
-      if (params) url += (url.includes('?') ? '&' : '?') + params;
-      const res = await fetch(url, { method: method });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const ct = res.headers.get('content-type') || '';
-      const data = ct.includes('json') ? await res.json() : await res.text();
-      if (typeof dataBindings !== 'undefined') dataBindings[into] = data;
-      window.__HTMLXIFY_DATA = window.__HTMLXIFY_DATA || {};
-      window.__HTMLXIFY_DATA[into] = data;
-      el.setAttribute('data-loaded', 'true');
-      el.removeAttribute('data-fetch-error');
-      document.dispatchEvent(new CustomEvent('dataUpdate', { detail: { key: into } }));
-    } catch (e) {
-      console.error('fetch: failed for ' + path, e);
-      el.setAttribute('data-fetch-error', e.message);
+// Elements with data-fetch load a URL and store the result under
+// data-into (default: the path) in window.__HTMLXIFY_DATA and
+// dataBindings, then fire dataUpdate so if:/each: re-render.
+// refresh: "N" re-fetches every N seconds; call
+// window.__htmlxifyRefresh(el) from js{} for manual refreshes.
+async function __fetchInto(el) {
+  const path = el.getAttribute('data-fetch');
+  const into = el.getAttribute('data-into') || path;
+  try {
+    let url = /^https?:\\/\\//.test(path) ? path : API_BASE_URL + path;
+    const method = (el.getAttribute('data-api-method') || 'GET').toUpperCase();
+    const params = el.getAttribute('data-api-params') || '';
+    if (params) url += (url.includes('?') ? '&' : '?') + params;
+    const res = await fetch(url, { method: method });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const ct = res.headers.get('content-type') || '';
+    const data = ct.includes('json') ? await res.json() : await res.text();
+    if (typeof dataBindings !== 'undefined') dataBindings[into] = data;
+    window.__HTMLXIFY_DATA = window.__HTMLXIFY_DATA || {};
+    window.__HTMLXIFY_DATA[into] = data;
+    el.setAttribute('data-loaded', 'true');
+    el.removeAttribute('data-fetch-error');
+    document.dispatchEvent(new CustomEvent('dataUpdate', { detail: { key: into } }));
+    return data;
+  } catch (e) {
+    console.error('fetch: failed for ' + path, e);
+    el.setAttribute('data-fetch-error', e.message);
+    return undefined;
+  }
+}
+
+window.__htmlxifyRefresh = function(el) {
+  return el ? __fetchInto(el) : Promise.all(
+    Array.from(document.querySelectorAll('[data-fetch]')).map(__fetchInto));
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('[data-fetch]').forEach(function(el) {
+    __fetchInto(el);
+    const every = parseFloat(el.getAttribute('data-refresh'));
+    if (every > 0) {
+      setInterval(function() { __fetchInto(el); }, every * 1000);
     }
-  }));
+  });
 });"""
+        self.scripts.append(code)
+
+    def _generate_route_runtime(self):
+        """Runtime for route: hash-routed sections"""
+        code = """// Hash routing: elements with data-route are shown only when
+// location.hash matches '#'+route ('/' also matches '' and '#/').
+function __applyRoutes() {
+  const hash = location.hash.replace(/^#\\/?/, '') || '/';
+  document.querySelectorAll('[data-route]').forEach(function(el) {
+    const route = el.getAttribute('data-route').replace(/^\\/+/, '') || '/';
+    el.style.display = (route === hash || ('/' === route && (hash === '/' || hash === ''))) ? '' : 'none';
+  });
+}
+document.addEventListener('DOMContentLoaded', __applyRoutes);
+window.addEventListener('hashchange', __applyRoutes);"""
         self.scripts.append(code)
 
     def _generate_directive_runtime(self):
@@ -309,29 +360,79 @@ function __applyIfDirectives() {
   });
 }
 
+// True if a text node sits inside a nested [data-each] template
+// (those $item/$index refs belong to the inner loop, not this one)
+const __insideEachTemplate = (node, root) => {
+  let el = node.parentElement;
+  while (el && el !== root) {
+    if (el.hasAttribute && el.hasAttribute('data-each')) return true;
+    el = el.parentElement;
+  }
+  return false;
+};
+
+const __substitute = (template, item, index) =>
+  template.replace(/\\$(item|index)(?:\\.(\\w+))?/g, (m, name, prop) => {
+    const src = name === 'index' ? index : item;
+    const v = prop ? __resolvePath(src, prop) : src;
+    return v == null ? '' : String(v);
+  });
+
 const __renderEachItem = (tpl, item, index) => {
   const clone = tpl.cloneNode(true);
   clone.removeAttribute('data-each');
   const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
-    node.textContent = node.textContent.replace(
-      /\\$(item|index)(?:\\.(\\w+))?/g,
-      (m, name, prop) => {
-        const src = name === 'index' ? index : item;
-        const v = prop ? __resolvePath(src, prop) : src;
-        return v == null ? '' : String(v);
-      }
-    );
+    if (__insideEachTemplate(node, clone)) continue;
+    node.textContent = __substitute(node.textContent, item, index);
   }
+  // $item/$index inside attribute values (href, src, class, ...)
+  const all = [clone, ...clone.querySelectorAll('*')];
+  all.forEach(function(el) {
+    if (el.hasAttribute('data-each') || __insideEachTemplate(el, clone)) return;
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.name === 'data-each') continue;
+      if (attr.value.includes('$item') || attr.value.includes('$index')) {
+        el.setAttribute(attr.name, __substitute(attr.value, item, index));
+      }
+    }
+  });
+  __renderNestedEach(clone, item);
   return clone;
 };
+
+// Render [data-each] templates inside a freshly cloned item.
+// Keys starting with '$' (or matching a field on the item) resolve
+// against the parent item; anything else falls back to global lookup.
+function __renderNestedEach(container, scopeItem) {
+  container.querySelectorAll('[data-each]').forEach(function(tpl) {
+    const key = tpl.getAttribute('data-each');
+    let raw;
+    if (key.charAt(0) === '$') {
+      raw = __resolvePath(scopeItem, key.slice(1));
+    } else if (scopeItem != null && typeof scopeItem === 'object' && key in scopeItem) {
+      raw = scopeItem[key];
+    } else {
+      raw = __lookup(key);
+    }
+    const list = Array.isArray(raw) ? raw : (raw == null ? [] : [raw]);
+    const parent = tpl.parentNode;
+    if (!parent) return;
+    list.forEach(function(sub, i) {
+      parent.insertBefore(__renderEachItem(tpl, sub, i), tpl);
+    });
+    tpl.remove();
+  });
+}
 
 // Registry of rendered each: blocks so they can re-render when data changes
 const __eachRegistry = [];
 
 function __applyEachDirectives() {
   document.querySelectorAll('[data-each]').forEach(tpl => {
+    // Skip templates already consumed as part of an outer each: block
+    if (!tpl.isConnected) return;
     const key = tpl.getAttribute('data-each');
     const parent = tpl.parentNode;
     if (!parent) return;
