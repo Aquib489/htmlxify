@@ -97,6 +97,7 @@ The skill's `description` frontmatter tells the agent when to load it; agents co
 - ✅ **Agent-Ready Skill** - `Skill/` provides a single-file SKILL.md for AI assistants
 - ✅ **No Configuration** - Works out of the box with sensible defaults
 - ✅ **Auto-Generated CSS** - Comprehensive stylesheet automatically created
+- ✅ **Author CSS/JS Blocks** - `css{...}`/`js{...}` raw blocks compile into the `.css`/`.js` outputs
 - ✅ **Auto-Generated JS** - API handlers, data bindings, animation utilities
 - ✅ **API Integration** - Built-in support for backend calls with `⚡-call` / `@-call`
 - ✅ **Dynamic Data Binding** - Connect UI to data with `⚡-data` / `@-data`
@@ -290,6 +291,25 @@ The `escape{...}` block:
 - Maintains whitespace and blank lines
 - Handles nested braces correctly
 - Perfect for code snippets, formulas, JSON
+
+### Author CSS & JS Blocks
+
+Write real CSS and JavaScript directly — `css{...}` appends verbatim to the `.css` output, `js{...}` to the `.js` output (glued brace, like `escape{`):
+
+```markup
+css{
+  .hero { background: linear-gradient(135deg, #667eea, #764ba2); }
+  @media (max-width: 600px) { .hero { padding: 2rem 1rem; } }
+}
+
+js{
+  document.querySelector('.hero').addEventListener('click', () => {
+    console.log('clicked');
+  });
+}
+```
+
+`js{...}` code runs *after* the generated runtime, so it can use `apiHandlers`, `updateBinding()`, and `animationUtils`. For smaller styling needs, per-element `style:` and `animate:` attributes also compile into the stylesheet. Note: `css {` with a space is an element, not a block.
 
 ### Nesting
 

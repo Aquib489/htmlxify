@@ -63,6 +63,23 @@ button(⚡-call: "endpoint") { ... }
 
 // Dynamic data
 div(⚡-data: "dataKey") { ... }
+
+// Inline style / animation (compiled into .css)
+div.card(style: "color: red; padding: 1rem") { ... }
+div.card(animate: "fade") { ... }
+```
+
+### Author Blocks (raw CSS/JS, glued brace)
+```markup
+css{
+  .card { border: 2px solid blue; }
+  @media (max-width: 600px) { .card { padding: 4px; } }
+}
+js{
+  console.log('page loaded');
+}
+// -> appended verbatim to page.css / page.js.
+// 'css {' with a space is an element, NOT a block.
 ```
 
 ### Nesting

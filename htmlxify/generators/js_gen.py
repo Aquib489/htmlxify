@@ -28,10 +28,26 @@ class JSGenerator:
         if self.api_calls or self.data_bindings:
             self._generate_animation_cleanup()
         
+        # Author js{...} blocks run last so they can use the generated runtime
+        author_js = self._collect_raw_blocks(self.ast, 'js')
+        if author_js:
+            self.scripts.append('/* Author JS */\n' + '\n\n'.join(author_js))
+        
         if not self.scripts:
             return "// No dynamic content"
         
         return '\n\n'.join(self.scripts)
+    
+    def _collect_raw_blocks(self, node: Any, kind: str) -> List[str]:
+        """Collect css{...}/js{...} author block contents of the given kind"""
+        blocks: List[str] = []
+        if not isinstance(node, dict):
+            return blocks
+        if node.get('type') == 'RawBlock' and node.get('kind') == kind:
+            blocks.append(node.get('value', ''))
+        for child in node.get('children', []):
+            blocks.extend(self._collect_raw_blocks(child, kind))
+        return blocks
     
     def _scan_ast(self, node: Any):
         """Scan AST for special attributes"""

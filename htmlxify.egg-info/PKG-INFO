@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: htmlxify
-Version: 1.0.9
+Version: 1.1.0
 Summary: htmlxify - Token-efficient markup language that compiles to HTML, CSS, and JavaScript. Less code, faster builds.
 Home-page: https://pypi.org/project/htmlxify/
 Author: Aquib489
@@ -123,15 +123,30 @@ Every character an agent generates costs tokens — and tokens cost money, laten
 - **Whitespace-faithful text** — `and/or`, `$5, ok?`, `(parens)` need no escaping, so generated prose stays compact *and* correct.
 - **Deterministic, fast compiles** — single-pass Lark parser; `--quiet` mode prints nothing on success so agent builds stay cheap.
 - **Small diffs** — edits touch a few characters of source instead of re-indenting nested HTML.
-- **Built-in skill** — `Skill/` ships an agent skill (`SKILL.md` + `scripts/build.py`) so AI tools can write and compile HTMLXIFY correctly on the first try.
+- **Built-in skill** — `Skill/` ships a single-file agent skill (`SKILL.md`, also zipped as `htmlxify-skill.zip`) so AI tools can write and compile HTMLXIFY correctly on the first try.
+
+### Using the agent skill
+
+The `Skill/` directory follows the standard agent-skill layout (`SKILL.md` + scripts) and works with Claude Code, Cursor, Codex, OpenCode, and other agents that support skill directories:
+
+```bash
+# Claude Code
+cp -r Skill ~/.claude/skills/htmlxify
+
+# Other agents: copy Skill/ into their skills directory
+# (e.g. .agents/skills/htmlxify/ in the project, or the tool's global skills folder)
+```
+
+The skill's `description` frontmatter tells the agent when to load it; agents compile with `htmlxify page.htmlxify dist/ --quiet`, which emits all artifacts (`.html`, `.css`, `.js`, `.map`).
 
 ## ✨ Key Features
 
 - ✅ **Compact Syntax** - brace/selector shorthand, ~28% less source than verbose HTML on benchmark pages (see [BENCHMARK.md](BENCHMARK.md))
 - ✅ **Fast Compilation** - single-pass Lark parser, deterministic output, `--quiet` mode for scripts/agents
-- ✅ **Agent-Ready Skill** - `Skill/` provides SKILL.md + build script for AI assistants
+- ✅ **Agent-Ready Skill** - `Skill/` provides a single-file SKILL.md for AI assistants
 - ✅ **No Configuration** - Works out of the box with sensible defaults
 - ✅ **Auto-Generated CSS** - Comprehensive stylesheet automatically created
+- ✅ **Author CSS/JS Blocks** - `css{...}`/`js{...}` raw blocks compile into the `.css`/`.js` outputs
 - ✅ **Auto-Generated JS** - API handlers, data bindings, animation utilities
 - ✅ **API Integration** - Built-in support for backend calls with `⚡-call` / `@-call`
 - ✅ **Dynamic Data Binding** - Connect UI to data with `⚡-data` / `@-data`
@@ -325,6 +340,25 @@ The `escape{...}` block:
 - Maintains whitespace and blank lines
 - Handles nested braces correctly
 - Perfect for code snippets, formulas, JSON
+
+### Author CSS & JS Blocks
+
+Write real CSS and JavaScript directly — `css{...}` appends verbatim to the `.css` output, `js{...}` to the `.js` output (glued brace, like `escape{`):
+
+```markup
+css{
+  .hero { background: linear-gradient(135deg, #667eea, #764ba2); }
+  @media (max-width: 600px) { .hero { padding: 2rem 1rem; } }
+}
+
+js{
+  document.querySelector('.hero').addEventListener('click', () => {
+    console.log('clicked');
+  });
+}
+```
+
+`js{...}` code runs *after* the generated runtime, so it can use `apiHandlers`, `updateBinding()`, and `animationUtils`. For smaller styling needs, per-element `style:` and `animate:` attributes also compile into the stylesheet. Note: `css {` with a space is an element, not a block.
 
 ### Nesting
 

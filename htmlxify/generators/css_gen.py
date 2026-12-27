@@ -481,7 +481,24 @@ footer {
             css += '\n\n/* Custom Keyframes */\n'
             css += '\n\n'.join(self.keyframes)
         
+        # Add author css{...} blocks verbatim
+        author_css = self._collect_raw_blocks(self.ast, 'css')
+        if author_css:
+            css += '\n\n/* Author CSS */\n'
+            css += '\n\n'.join(author_css)
+        
         return css
+    
+    def _collect_raw_blocks(self, node: Any, kind: str) -> List[str]:
+        """Collect css{...}/js{...} author block contents of the given kind"""
+        blocks: List[str] = []
+        if not isinstance(node, dict):
+            return blocks
+        if node.get('type') == 'RawBlock' and node.get('kind') == kind:
+            blocks.append(node.get('value', ''))
+        for child in node.get('children', []):
+            blocks.extend(self._collect_raw_blocks(child, kind))
+        return blocks
     
     def _extract_styles(self, node: Any):
         """Recursively extract styles from AST"""

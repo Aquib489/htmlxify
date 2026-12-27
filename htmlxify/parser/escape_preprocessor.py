@@ -28,8 +28,13 @@ class EscapeBlockPreprocessor:
     # and must not contain whitespace before '{' (reserved keyword syntax)
     ESCAPE_PATTERN = re.compile(r'(?<![\w])escape\{', re.MULTILINE)
     
+    # Author blocks: 'css{' and 'js{' (glued brace, same rule as escape{).
+    # Their raw contents are routed to the .css / .js outputs instead of HTML.
+    RAW_BLOCK_PATTERN = re.compile(r'(?<![\w])(css|js)\{', re.MULTILINE)
+    
     def __init__(self):
         self.escape_blocks: Dict[str, str] = {}
+        self.raw_blocks: Dict[str, Tuple[str, str]] = {}  # placeholder -> (kind, content)
         self.counter = 0
     
     def preprocess(self, source: str) -> str:
@@ -66,6 +71,28 @@ class EscapeBlockPreprocessor:
             
             # Replace escape{...} with a simple element containing the placeholder
             replacement = f'__escape_placeholder__ {{ {placeholder} }}'
+            result = result[:start_pos] + replacement + result[end_pos + 1:]
+            masked = masked[:start_pos] + replacement + masked[end_pos + 1:]
+        
+        # Author blocks: css{...} -> .css output, js{...} -> .js output
+        while True:
+            match = self.RAW_BLOCK_PATTERN.search(masked)
+            if not match:
+                break
+            
+            kind = match.group(1)  # 'css' or 'js'
+            start_pos = match.start()
+            brace_start = match.end() - 1
+            
+            content, end_pos = self._find_matching_brace(result, brace_start)
+            if content is None:
+                break
+            
+            placeholder = f"__RAW_{kind.upper()}_BLOCK_{self.counter}__"
+            self.raw_blocks[placeholder] = (kind, content)
+            self.counter += 1
+            
+            replacement = f'__raw_block__ {{ {placeholder} }}'
             result = result[:start_pos] + replacement + result[end_pos + 1:]
             masked = masked[:start_pos] + replacement + masked[end_pos + 1:]
         
@@ -208,6 +235,20 @@ class EscapeBlockPreprocessor:
     def _walk_and_restore(self, node: Any) -> Any:
         """Recursively walk AST and restore escape placeholders"""
         if isinstance(node, dict):
+            # Check if this is a raw author block placeholder
+            if node.get('tag') == '__raw_block__':
+                children = node.get('children', [])
+                if children and isinstance(children[0], dict):
+                    text_value = children[0].get('value', '')
+                    if text_value in self.raw_blocks:
+                        kind, content = self.raw_blocks[text_value]
+                        return {
+                            'type': 'RawBlock',
+                            'kind': kind,
+                            'value': content,
+                            'children': []
+                        }
+            
             # Check if this is a placeholder element
             if node.get('tag') == '__escape_placeholder__':
                 # Convert to Text node with raw content

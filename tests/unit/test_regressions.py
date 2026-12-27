@@ -288,3 +288,37 @@ def test_no_duplicate_assets_when_user_links():
     # author's own stylesheet wins; compiler doesn't add a second one
     assert html.count('rel="stylesheet"') == 1
     assert 'test.css' not in html
+
+
+# ---------- Author css{}/js{} blocks (1.1.0) ----------
+
+def test_css_block_goes_to_stylesheet():
+    _, html, css, js = compile_src('css{ .x { color: red; } }')
+    assert '/* Author CSS */' in css
+    assert '.x { color: red; }' in css
+    assert '.x' not in html
+
+
+def test_js_block_goes_to_script():
+    _, html, css, js = compile_src("js{ console.log('hi'); }")
+    assert '/* Author JS */' in js
+    assert "console.log('hi');" in js
+    assert 'console.log' not in html
+
+
+def test_css_block_nested_in_body():
+    _, html, css, js = compile_src('div { p { Hi } css{ a { color: blue; } } }')
+    assert 'a { color: blue; }' in css
+    assert 'css' not in html or '<css' not in html
+
+
+def test_spaced_css_is_element_not_block():
+    _, html, css, js = compile_src('css { p { Hi } }')
+    assert '<css>' in html
+    assert '/* Author CSS */' not in css
+
+
+def test_word_prefixed_css_not_block():
+    # 'mycss{' must not be treated as an author block
+    _, html, css, js = compile_src('mycss{ stuff }')
+    assert '/* Author CSS */' not in css

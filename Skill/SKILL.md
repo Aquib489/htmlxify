@@ -1,7 +1,7 @@
 ---
 name: htmlxify
 description: Write static HTML pages in htmlxify's compact brace syntax and compile them to HTML+CSS+JS. Use when the user asks to use htmlxify, save tokens building web pages, or create/edit .htmlxify files.
-compatibility: Python 3.8+, htmlxify>=1.0.9
+compatibility: Python 3.8+, htmlxify>=1.1.0
 ---
 
 # htmlxify
@@ -11,7 +11,7 @@ Compact markup that compiles to a complete static site: `.html` + `.css` + `.js`
 ## Setup
 
 ```bash
-pip install "htmlxify>=1.0.9"
+pip install "htmlxify>=1.1.0"
 ```
 
 ## Build loop
@@ -48,4 +48,6 @@ html {
 - Raw code samples: `pre { escape{ ... } }` — no space before `{`.
 - `escape` is a reserved keyword; avoid it as plain text before a `{`.
 - `javascript:`/`vbscript:`/`data:` URLs in href/src are dropped by the compiler.
+- Author blocks (glued brace, raw content): `css{ ... }` appends to the `.css` file, `js{ ... }` appends to the `.js` file. `css {` with a space is an element, not a block.
+- Per-element styling without blocks: `style: "prop: value"` and `animate: name` attributes.
 - Use plain HTML instead when the user needs an existing HTML codebase.
