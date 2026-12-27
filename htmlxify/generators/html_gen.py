@@ -38,6 +38,9 @@ class HTMLGenerator:
         r'data:image/(png|gif|jpe?g|webp|bmp|x-icon|vnd\.microsoft\.icon)[;,]'
     )
     
+    # Attributes that carry comma-separated URL lists
+    _MULTI_URL_ATTRS = frozenset({'srcset', 'imagesrcset', 'ping'})
+    
     def __init__(self, ast: Dict[str, Any], filename: str):
         self.ast = ast
         self.filename = filename
@@ -184,8 +187,19 @@ class HTMLGenerator:
                 self.output.append(f' {safe_key}="{safe_value}"')
     
     def _is_safe_url(self, attr_key: str, value: Any) -> bool:
+        """Check a URL attribute value for dangerous schemes."""
+        if attr_key in self._MULTI_URL_ATTRS:
+            # Comma-separated URL lists: check each entry individually
+            for part in str(value).split(','):
+                tokens = part.strip().split(None, 1)
+                if tokens and not self._check_url_scheme(attr_key, tokens[0]):
+                    return False
+            return True
+        return self._check_url_scheme(attr_key, value)
+    
+    def _check_url_scheme(self, attr_key: str, value: Any) -> bool:
         """
-        Check a URL attribute value for dangerous schemes.
+        Check a single URL for dangerous schemes.
         Whitespace/control characters are stripped before checking so
         obfuscation like 'java\tscript:' is still caught.
         """

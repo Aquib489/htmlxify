@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: htmlxify
-Version: 1.0.5
+Version: 1.0.6
 Summary: htmlxify - A simplified web markup language compiler that transpiles to HTML, CSS, and JavaScript
 Home-page: https://pypi.org/project/htmlxify/
 Author: Aquib489
@@ -36,7 +36,7 @@ Requires-Dist: lark==1.1.9
 Requires-Dist: lsprotocol==2023.0.1
 Requires-Dist: mypy==1.7.1
 Requires-Dist: mypy_extensions==1.1.0
-Requires-Dist: packaging==25.0
+Requires-Dist: packaging==26.4
 Requires-Dist: pathspec==0.12.1
 Requires-Dist: platformdirs==4.5.0
 Requires-Dist: pluggy==1.6.0

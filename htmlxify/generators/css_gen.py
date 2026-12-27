@@ -2,6 +2,7 @@
 CSS Generator - Creates GPU-optimized CSS with default styles
 """
 
+import re
 import tinycss2
 import cssbeautifier
 from typing import Dict, Any, List, Set
@@ -444,11 +445,23 @@ footer {
 }
 """
     
+    # Keyframe names already provided by DEFAULT_STYLES
+    _BUILTIN_KEYFRAMES = frozenset({'fade', 'slide', 'bounce'})
+    
+    _CSS_IDENT = re.compile(r'^[a-zA-Z_][a-zA-Z0-9_-]*$')
+    _CSS_DURATION = re.compile(r'^\d+(\.\d+)?m?s$')
+    _CSS_TIMING_FN = re.compile(r'^(cubic-bezier|steps)\([\d\s.,%\-]+\)$')
+    _CSS_TIMING_KEYWORDS = frozenset({
+        'ease', 'linear', 'ease-in', 'ease-out', 'ease-in-out',
+        'step-start', 'step-end'
+    })
+    
     def __init__(self, ast: Dict[str, Any]):
         self.ast = ast
         self.used_classes: Set[str] = set()
         self.styles: List[str] = []
         self.keyframes: List[str] = []
+        self._custom_keyframes: Set[str] = set()
     
     def generate(self) -> str:
         """Generate CSS from AST"""
@@ -501,10 +514,8 @@ footer {
         # Animation (GPU-optimized)
         if 'animate' in attrs:
             selector = self._build_selector(node)
-            anim_name, anim_rules = self._generate_animation(
-                attrs['animate'], selector
-            )
-            rules = ['will-change: transform, opacity;', f'animation: {anim_name};']
+            anim_shorthand = self._generate_animation(attrs['animate'])
+            rules = ['will-change: transform, opacity;', f'animation: {anim_shorthand};']
             css_rule = f"{selector} {{\n  " + "\n  ".join(rules) + "\n}"
             self.styles.append(css_rule)
     
@@ -532,20 +543,37 @@ footer {
         
         return rules
     
-    def _generate_animation(
-        self, anim_def: Any, selector: str
-    ) -> tuple:
-        """Generate GPU-optimized animation"""
-        if isinstance(anim_def, str):
-            parts = anim_def.split()
-        else:
-            parts = [str(anim_def)]
+    def _generate_animation(self, anim_def: Any) -> str:
+        """
+        Generate a sanitized 'animation' shorthand value.
+        Registers @keyframes for names not provided by DEFAULT_STYLES.
+        """
+        parts = str(anim_def).split()
         
-        name = parts[0] if parts else 'anim'
-        duration = parts[1] if len(parts) > 1 else '1s'
+        name = parts[0] if parts else 'fade'
+        if not self._CSS_IDENT.match(name):
+            name = 'fade'
+        
+        duration = parts[1] if len(parts) > 1 and self._CSS_DURATION.match(parts[1]) else '1s'
+        
         timing = parts[2] if len(parts) > 2 else 'ease'
+        if not (timing in self._CSS_TIMING_KEYWORDS or self._CSS_TIMING_FN.match(timing)):
+            timing = 'ease'
         
-        return f"{name} {duration} {timing}", []
+        if name not in self._BUILTIN_KEYFRAMES:
+            self._ensure_keyframes(name)
+        
+        return f"{name} {duration} {timing}"
+    
+    def _ensure_keyframes(self, name: str):
+        """Emit a default fade/slide @keyframes block for custom animation names"""
+        if name in self._custom_keyframes:
+            return
+        self._custom_keyframes.add(name)
+        self.keyframes.append(f"""@keyframes {name} {{
+  0% {{ opacity: 0; transform: translateY(10px); }}
+  100% {{ opacity: 1; transform: translateY(0); }}
+}}""")
 
 
 # Test

@@ -19,6 +19,13 @@ from htmlxify.generators.js_gen import JSGenerator
 
 def main():
     """Main entry point"""
+    # Ensure emoji/symbols in output don't crash on non-UTF-8 consoles (e.g. Windows cp1252)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding='utf-8', errors='replace')
+        except (AttributeError, ValueError):
+            pass
+    
     parser = argparse.ArgumentParser(
         description='htmlxify Compiler',
         epilog='Example: htmlxify index.htmlxify dist/'
@@ -39,7 +46,7 @@ def main():
     parser.add_argument(
         '--version',
         action='version',
-        version='htmlxify Compiler 1.0.5'
+        version='htmlxify Compiler 1.0.6'
     )
     
     parser.add_argument(
@@ -48,7 +55,17 @@ def main():
         help='Verbose output'
     )
     
+    parser.add_argument(
+        '--quiet', '-q',
+        action='store_true',
+        help='Suppress progress output (errors are still shown)'
+    )
+    
     args = parser.parse_args()
+    
+    def log(msg):
+        if not args.quiet:
+            print(msg)
     
     # Validate input file
     input_path = Path(args.input)
@@ -66,7 +83,7 @@ def main():
         print(f"❌ Error reading file: {e}")
         sys.exit(1)
     
-    print(f"\n🔨 Compiling {input_path.name}...\n")
+    log(f"\n🔨 Compiling {input_path.name}...\n")
     
     try:
         # Step 0: Preprocess escape blocks
@@ -79,7 +96,7 @@ def main():
         
         ast_builder = ASTBuilder(processed_source, input_path.name)
         ast = ast_builder.parse()
-        print("✓ Parsing complete")
+        log("✓ Parsing complete")
         
         # Step 1.5: Restore escape block content
         ast = escape_preprocessor.restore_escape_content(ast)
@@ -90,7 +107,7 @@ def main():
         
         indent_processor = IndentationProcessor()
         ast = indent_processor.process(ast)
-        print("✓ Indentation processed")
+        log("✓ Indentation processed")
         
         # Step 3: Validate
         if args.verbose:
@@ -99,7 +116,7 @@ def main():
         validator = SemanticValidator(ast, input_path.name)
         if not validator.validate():
             sys.exit(1)
-        print("✓ Validation complete")
+        log("✓ Validation complete")
         
         # Step 4: Create output directory
         output_dir = Path(args.output)
@@ -121,7 +138,7 @@ def main():
         source_map_path = output_dir / f'{out_stem}.html.map'
         source_map_path.write_text(source_map, encoding='utf-8')
         
-        print(f"✓ Generated {html_path}")
+        log(f"✓ Generated {html_path}")
         
         # Step 6: Generate CSS
         if args.verbose:
@@ -132,7 +149,7 @@ def main():
         
         css_path = output_dir / f'{out_stem}.css'
         css_path.write_text(css, encoding='utf-8')
-        print(f"✓ Generated {css_path}")
+        log(f"✓ Generated {css_path}")
         
         # Step 7: Generate JavaScript
         if args.verbose:
@@ -143,9 +160,9 @@ def main():
         
         js_path = output_dir / f'{out_stem}.js'
         js_path.write_text(js, encoding='utf-8')
-        print(f"✓ Generated {js_path}")
+        log(f"✓ Generated {js_path}")
         
-        print("\n✅ Compilation successful!\n")
+        log("\n✅ Compilation successful!\n")
         
     except KeyboardInterrupt:
         print("\n\n⚠️  Compilation cancelled by user")

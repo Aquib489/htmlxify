@@ -25,7 +25,8 @@ class JSGenerator:
         self._scan_ast(self.ast)
         self._generate_api_handlers()
         self._generate_data_bindings()
-        self._generate_animation_cleanup()
+        if self.api_calls or self.data_bindings:
+            self._generate_animation_cleanup()
         
         if not self.scripts:
             return "// No dynamic content"
@@ -40,23 +41,25 @@ class JSGenerator:
         if node.get('type') == 'Element':
             attrs = node.get('attributes', {})
             
-            # Collect API calls
-            if '⚡-call' in attrs:
-                call_val = attrs['⚡-call']
-                endpoint = call_val
-                if isinstance(call_val, dict):
-                    endpoint = call_val.get('endpoint', '')
-                if endpoint:
-                    self.api_calls.add(str(endpoint))
+            # Collect API calls (both ⚡-call and @-call spellings)
+            for call_key in ('⚡-call', '@-call'):
+                if call_key in attrs:
+                    call_val = attrs[call_key]
+                    endpoint = call_val
+                    if isinstance(call_val, dict):
+                        endpoint = call_val.get('endpoint', '')
+                    if endpoint:
+                        self.api_calls.add(str(endpoint))
             
-            # Collect data bindings
-            if '⚡-data' in attrs:
-                data_val = attrs['⚡-data']
-                data_key = data_val
-                if isinstance(data_val, dict):
-                    data_key = data_val.get('key', '')
-                if data_key:
-                    self.data_bindings.add(str(data_key))
+            # Collect data bindings (both ⚡-data and @-data spellings)
+            for data_key in ('⚡-data', '@-data'):
+                if data_key in attrs:
+                    data_val = attrs[data_key]
+                    binding = data_val
+                    if isinstance(data_val, dict):
+                        binding = data_val.get('key', '')
+                    if binding:
+                        self.data_bindings.add(str(binding))
         
         # Recurse
         for child in node.get('children', []):

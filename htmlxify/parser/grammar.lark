@@ -18,7 +18,7 @@ id_sel: "#" WORD
 // ATTRIBUTES
 // ============================================================
 
-attributes: "(" attr_list ")"
+attributes: "(" attr_list? ")"
 
 attr_list: attribute ("," attribute)*
 

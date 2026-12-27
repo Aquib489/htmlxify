@@ -20,6 +20,7 @@ Features:
 - Code actions (quick fixes)
 """
 
+import bisect
 import re
 import sys
 import logging
@@ -323,57 +324,82 @@ def parse_document_structure(source: str) -> Dict[str, Any]:
         "errors": [],
     }
     
-    lines = source.split('\n')
+    # Tag with selectors followed by '(' attributes or '{' body.
+    # Matches the real grammar: WORD ([.#]WORD)* in any order.
+    # Bare words (text) are not matched.
+    element_re = re.compile(
+        r'(?<![\w.#-])([a-zA-Z_][\w-]*)((?:[.#][\w-]+)*)(?=\s*[({])'
+    )
+    # Bare element alone on a line (valid at top level)
+    bare_re = re.compile(r'^[ \t]*([a-zA-Z_][\w-]*)((?:[.#][\w-]+)*)[ \t]*$')
+    class_re = re.compile(r'\.([\w-]+)')
+    id_re = re.compile(r'#([\w-]+)')
     
-    # Patterns for parsing
-    element_pattern = re.compile(r'^(\s*)(\w+)((?:\.[a-zA-Z_][\w-]*)*)(#[\w-]+)?')
-    class_pattern = re.compile(r'\.([a-zA-Z_][\w-]*)')
-    id_pattern = re.compile(r'#([\w-]+)')
+    # offset -> (line, col) mapping (0-based, LSP style)
+    line_starts = [0] + [m.end() for m in re.finditer('\n', source)]
     
-    for line_num, line in enumerate(lines):
-        match = element_pattern.match(line)
-        if match:
-            indent = len(match.group(1))
-            tag = match.group(2)
-            class_str = match.group(3) or ""
-            id_str = match.group(4) or ""
-            
-            # Extract classes
-            classes = class_pattern.findall(class_str)
-            for cls in classes:
-                if cls not in result["classes"]:
-                    result["classes"][cls] = []
-                result["classes"][cls].append({
-                    "line": line_num,
-                    "col": line.find(f".{cls}"),
-                    "tag": tag
-                })
-            
-            # Extract ID
-            id_match = id_pattern.search(id_str)
-            if id_match:
-                id_name = id_match.group(1)
-                if id_name in result["ids"]:
-                    result["errors"].append({
-                        "line": line_num,
-                        "message": f"Duplicate ID '{id_name}'",
-                        "severity": "error"
-                    })
-                else:
-                    result["ids"][id_name] = {
-                        "line": line_num,
-                        "col": line.find(f"#{id_name}"),
-                        "tag": tag
-                    }
-            
-            result["elements"].append({
-                "tag": tag,
-                "line": line_num,
-                "col": indent,
-                "indent": indent,
-                "id": id_match.group(1) if id_match else None,
-                "classes": classes,
+    def position(offset: int) -> Tuple[int, int]:
+        line = bisect.bisect_right(line_starts, offset) - 1
+        return line, offset - line_starts[line]
+    
+    def record(tag: str, selectors: str, offset: int):
+        line, col = position(offset)
+        line_start = line_starts[line]
+        indent = len(source[line_start:offset]) - len(
+            source[line_start:offset].lstrip()
+        )
+        
+        classes = class_re.findall(selectors)
+        ids = id_re.findall(selectors)
+        
+        for cls in classes:
+            cls_col = source.find(f'.{cls}', offset, offset + len(tag) + len(selectors))
+            result["classes"].setdefault(cls, []).append({
+                "line": line,
+                "col": position(max(cls_col, offset))[1] if cls_col != -1 else col,
+                "tag": tag
             })
+        
+        element_id = ids[0] if ids else None
+        for id_name in ids:
+            if id_name in result["ids"]:
+                result["errors"].append({
+                    "line": line,
+                    "message": f"Duplicate ID '{id_name}'",
+                    "severity": "error"
+                })
+            else:
+                id_col = source.find(f'#{id_name}', offset, offset + len(tag) + len(selectors))
+                result["ids"][id_name] = {
+                    "line": line,
+                    "col": position(max(id_col, offset))[1] if id_col != -1 else col,
+                    "tag": tag
+                }
+        
+        result["elements"].append({
+            "tag": tag,
+            "line": line,
+            "col": col,
+            "indent": indent,
+            "id": element_id,
+            "classes": classes,
+        })
+    
+    seen = set()
+    for match in element_re.finditer(source):
+        offset = match.start(1)
+        if offset in seen:
+            continue
+        seen.add(offset)
+        record(match.group(1), match.group(2) or "", offset)
+    
+    for line_no, line in enumerate(source.split('\n')):
+        match = bare_re.match(line)
+        if match:
+            offset = line_starts[line_no] + match.start(1)
+            if offset not in seen:
+                seen.add(offset)
+                record(match.group(1), match.group(2) or "", offset)
     
     return result
 

@@ -1,0 +1,235 @@
+"""
+Regression tests for bugs fixed in 1.0.5 / 1.0.6
+"""
+
+import pytest
+from htmlxify.parser.ast_builder import ASTBuilder
+from htmlxify.parser.escape_preprocessor import EscapeBlockPreprocessor
+from htmlxify.parser.indent_processor import IndentationProcessor
+from htmlxify.validator.semantic import SemanticValidator
+from htmlxify.generators.html_gen import HTMLGenerator
+from htmlxify.generators.css_gen import CSSGenerator
+from htmlxify.generators.js_gen import JSGenerator
+
+
+def compile_src(source: str):
+    """Full pipeline: preprocess -> parse -> restore -> indent -> generate"""
+    pp = EscapeBlockPreprocessor()
+    pre = pp.preprocess(source)
+    ast = pp.restore_escape_content(ASTBuilder(pre, 'test').parse())
+    ast = IndentationProcessor().process(ast)
+    html, _ = HTMLGenerator(ast, 'test').generate()
+    css = CSSGenerator(ast).generate()
+    js = JSGenerator(ast).generate()
+    return ast, html, css, js
+
+
+# ---------- Selector order (1.0.5) ----------
+
+def test_id_before_class():
+    ast, *_ = compile_src('div#app.box { Hi }')
+    el = ast['children'][0]
+    assert el['id'] == 'app'
+    assert el['classes'] == ['box']
+
+
+def test_class_before_id():
+    ast, *_ = compile_src('div.box#app { Hi }')
+    el = ast['children'][0]
+    assert el['id'] == 'app'
+    assert el['classes'] == ['box']
+
+
+def test_mixed_selector_order():
+    ast, *_ = compile_src('div.a#x.b { Hi }')
+    el = ast['children'][0]
+    assert el['id'] == 'x'
+    assert el['classes'] == ['a', 'b']
+
+
+# ---------- Parentheses in text (1.0.5) ----------
+
+def test_parens_in_text():
+    ast, html, *_ = compile_src('p { Hi (there) }')
+    text = ast['children'][0]['children'][0]
+    assert text['value'] == 'Hi (there)'
+    assert '(there)' in html
+
+
+def test_parens_not_turned_into_element():
+    ast, *_ = compile_src('p { Hi (there) }')
+    children = ast['children'][0]['children']
+    assert all(c['type'] == 'Text' for c in children)
+
+
+# ---------- Whitespace preservation (1.0.5) ----------
+
+def test_slash_not_spaced():
+    ast, *_ = compile_src('p { and/or }')
+    assert ast['children'][0]['children'][0]['value'] == 'and/or'
+
+
+def test_comma_not_spaced():
+    ast, *_ = compile_src('p { Hello, world }')
+    assert ast['children'][0]['children'][0]['value'] == 'Hello, world'
+
+
+def test_multi_space_preserved():
+    ast, *_ = compile_src('p { a  b }')
+    assert 'a  b' in ast['children'][0]['children'][0]['value']
+
+
+# ---------- URL sanitization (1.0.5/1.0.6) ----------
+
+def test_javascript_href_dropped():
+    _, html, *_ = compile_src('a(href: "javascript:alert(1)") { x }')
+    assert 'javascript:' not in html
+    assert 'href' not in html
+
+
+def test_javascript_href_obfuscated_dropped():
+    _, html, *_ = compile_src('a(href: "java\tscript:alert(1)") { x }')
+    assert 'javascript:' not in html.replace('\t', '')
+    assert 'href' not in html
+
+
+def test_vbscript_dropped():
+    _, html, *_ = compile_src('a(href: "vbscript:msgbox(1)") { x }')
+    assert 'vbscript' not in html
+
+
+def test_https_kept():
+    _, html, *_ = compile_src('a(href: "https://example.com") { x }')
+    assert 'href="https://example.com"' in html
+
+
+def test_data_html_dropped():
+    _, html, *_ = compile_src('a(href: "data:text/html,<script>x</script>") { x }')
+    assert 'data:text/html' not in html
+
+
+def test_data_image_src_kept():
+    _, html, *_ = compile_src('img(src: "data:image/png;base64,AAAA")')
+    assert 'data:image/png' in html
+
+
+def test_srcset_javascript_dropped():
+    _, html, *_ = compile_src('img(srcset: "ok.png 1x, javascript:alert(1) 2x")')
+    assert 'srcset' not in html
+
+
+# ---------- JS generator aliases & escaping (1.0.6) ----------
+
+def test_at_call_generates_handler():
+    _, _, _, js = compile_src('button(@-call: "getData") { go }')
+    assert 'apiHandlers' in js
+    assert 'getData' in js
+
+
+def test_at_data_generates_binding():
+    _, _, _, js = compile_src('div(@-data: "userInfo") { x }')
+    assert 'dataBindings' in js
+    assert 'userInfo' in js
+
+
+def test_endpoint_with_quote_is_js_safe():
+    _, _, _, js = compile_src('button(⚡-call: "get\'Data") { go }')
+    assert '"get\'Data"' in js  # json.dumps double-quoted literal
+
+
+def test_empty_js_output():
+    assert JSGenerator({'type': 'Root', 'children': []}).generate().strip() == '// No dynamic content'
+
+
+# ---------- CSS animate (1.0.6) ----------
+
+def test_animate_custom_name_gets_keyframes():
+    _, _, css, _ = compile_src('div(animate: "myAnim 2s ease-in") { x }')
+    assert '@keyframes myAnim' in css
+    assert 'animation: myAnim 2s ease-in' in css
+
+
+def test_animate_builtin_name_no_duplicate_keyframes():
+    _, _, css, _ = compile_src('div(animate: "fade 1s") { x }')
+    assert css.count('@keyframes fade') == 1  # only the DEFAULT_STYLES one
+
+
+def test_animate_injection_sanitized():
+    _, _, css, _ = compile_src('div(animate: "x; } body { display:none") { x }')
+    assert 'display:none' not in css
+
+
+# ---------- Grammar fixes (1.0.5/1.0.6) ----------
+
+def test_empty_attribute_list():
+    _, html, *_ = compile_src('div() { x }')
+    assert '<div>' in html
+
+
+def test_bare_word_in_body_is_text():
+    ast, *_ = compile_src('p { br }')
+    child = ast['children'][0]['children'][0]
+    assert child['type'] == 'Text'
+    assert child['value'] == 'br'
+
+
+# ---------- Escape block preprocessor (1.0.6) ----------
+
+def test_myescape_not_treated_as_block():
+    pp = EscapeBlockPreprocessor()
+    pre = pp.preprocess('p { myescape{ stuff } }')
+    assert '__escape_placeholder__' not in pre
+
+
+def test_escape_inside_attr_string_untouched():
+    pp = EscapeBlockPreprocessor()
+    pre = pp.preprocess('a(title: "escape{x}") { y }')
+    assert '__escape_placeholder__' not in pre
+    assert 'escape{x}' in pre
+
+
+def test_real_escape_block_still_works():
+    _, html, *_ = compile_src('pre { escape{ {} () raw <b> } }')
+    assert '{} () raw <b>' in html
+
+
+def test_escape_with_space_is_element_not_block():
+    # 'escape {' (space before brace) is parsed as an <escape> element
+    ast, *_ = compile_src('p { escape { x } }')
+    el = ast['children'][0]['children'][0]
+    assert el['type'] == 'Element'
+    assert el['tag'] == 'escape'
+
+
+# ---------- Meta / validator (1.0.6) ----------
+
+def test_meta_line_populated():
+    ast = ASTBuilder('div {\n  span { x }\n}', 't').parse()
+    span = ast['children'][0]['children'][0]
+    assert span['meta']['line'] == 2
+
+
+def test_validator_reports_line():
+    ast = ASTBuilder('div {\n  span(bogus) { y }\n}', 't').parse()
+    v = SemanticValidator(ast, 't')
+    assert not v.validate()
+    assert v.errors[0].line == 2
+
+
+# ---------- File extensions ----------
+
+def test_output_naming(tmp_path):
+    import subprocess, sys, shutil
+    cli = shutil.which('htmlxify')
+    src = tmp_path / 'page.htmlxify'
+    src.write_text('div { Hello }', encoding='utf-8')
+    cmd = [cli, str(src), str(tmp_path / 'out')] if cli else \
+        [sys.executable, '-m', 'htmlxify.cli', str(src), str(tmp_path / 'out')]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = tmp_path / 'out'
+    for ext in ('.html', '.css', '.js', '.html.map'):
+        assert (out / f'page{ext}').exists(), f'missing page{ext}'
+    assert not (out / 'page.htmlify').exists()
+    assert not (out / 'page.cssify').exists()
+    assert not (out / 'page.jsify').exists()

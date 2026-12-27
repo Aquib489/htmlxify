@@ -24,7 +24,9 @@ class EscapeBlockPreprocessor:
     Comments (// ...) are stripped from the source.
     """
     
-    ESCAPE_PATTERN = re.compile(r'escape\s*\{', re.MULTILINE)
+    # 'escape{' must not be glued to a word char (e.g. 'myescape{')
+    # and must not contain whitespace before '{' (reserved keyword syntax)
+    ESCAPE_PATTERN = re.compile(r'(?<![\w])escape\{', re.MULTILINE)
     
     def __init__(self):
         self.escape_blocks: Dict[str, str] = {}
@@ -37,17 +39,20 @@ class EscapeBlockPreprocessor:
         Comments are preserved (not stripped).
         """
         result = source
+        # Mask quoted attribute strings so 'escape{' inside them is ignored
+        masked = self._mask_quoted_strings(result)
         
         # First, handle escape blocks (before stripping comments inside them)
         while True:
-            match = self.ESCAPE_PATTERN.search(result)
+            match = self.ESCAPE_PATTERN.search(masked)
             if not match:
                 break
             
             start_pos = match.start()
             brace_start = match.end() - 1  # Position of opening {
             
-            # Find matching closing brace
+            # Find matching closing brace (positions are identical in
+            # result and masked since masked preserves length)
             content, end_pos = self._find_matching_brace(result, brace_start)
             
             if content is None:
@@ -62,12 +67,51 @@ class EscapeBlockPreprocessor:
             # Replace escape{...} with a simple element containing the placeholder
             replacement = f'__escape_placeholder__ {{ {placeholder} }}'
             result = result[:start_pos] + replacement + result[end_pos + 1:]
+            masked = masked[:start_pos] + replacement + masked[end_pos + 1:]
         
         # Escape parentheses that are not attribute lists, so they can
         # appear literally in text (e.g. "Hi (there)")
         result = self._escape_stray_parens(result)
         
         return result
+    
+    def _mask_quoted_strings(self, source: str) -> str:
+        """
+        Return a copy of source where the contents of quoted strings inside
+        attribute lists are blanked out. Used so 'escape{' appearing inside
+        a string value (e.g. a(title: "escape{x}")) is not treated as a
+        block delimiter. Length and line structure are preserved.
+        """
+        chars = list(source)
+        in_attr = False
+        attr_depth = 0
+        quote = None
+        prev_char = ''
+        
+        for i, ch in enumerate(source):
+            if in_attr:
+                if quote is not None:
+                    if ch == quote:
+                        quote = None
+                    elif ch != '\n':
+                        chars[i] = ' '
+                elif ch in ('"', "'"):
+                    quote = ch
+                    chars[i] = ' '
+                elif ch == '(':
+                    attr_depth += 1
+                elif ch == ')':
+                    attr_depth -= 1
+                    if attr_depth <= 0:
+                        in_attr = False
+                        attr_depth = 0
+            elif ch == '(' and prev_char and (prev_char.isalnum() or prev_char in '_-'):
+                in_attr = True
+                attr_depth = 1
+            
+            prev_char = ch
+        
+        return ''.join(chars)
     
     def _escape_stray_parens(self, source: str) -> str:
         """

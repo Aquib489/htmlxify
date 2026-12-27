@@ -55,7 +55,8 @@ class ASTTransformer(Transformer):
             'classes': tag_data.get('classes', []),
             'id': tag_data.get('id'),
             'attributes': {},
-            'children': []
+            'children': [],
+            'meta': tag_data.get('meta', {})
         }
         
         # Process optional attributes and body
@@ -79,6 +80,10 @@ class ASTTransformer(Transformer):
         tag = str(children[0])
         classes = []
         element_id = None
+        meta = {
+            'line': getattr(children[0], 'line', 0),
+            'column': getattr(children[0], 'column', 0),
+        }
         
         # Process selectors
         for child in children[1:]:
@@ -91,7 +96,8 @@ class ASTTransformer(Transformer):
         return {
             'tag': tag,
             'classes': classes,
-            'id': element_id
+            'id': element_id,
+            'meta': meta
         }
     
     def class_sel(self, children: list) -> Dict[str, Any]:
@@ -109,11 +115,11 @@ class ASTTransformer(Transformer):
         }
     
     def attributes(self, children: list) -> Dict[str, Any]:
-        """attributes: "(" attr_list ")" """
-        attrs = children[0] if children else {}
+        """attributes: "(" attr_list? ")" """
+        attrs = children[0] if children else None
         return {
             '_type': 'attributes',
-            'attrs': attrs
+            'attrs': attrs or {}
         }
     
     def attr_list(self, children: list) -> Dict[str, Any]:
@@ -173,28 +179,6 @@ class ASTTransformer(Transformer):
         """Alias for text_content inside body"""
         return children[0] if children else None
     
-    def body_escape(self, children: list) -> Dict[str, Any]:
-        """Alias for escape_block inside body"""
-        return children[0] if children else None
-    
-    def body_comment(self, children: list) -> None:
-        """Comments in body are discarded"""
-        return None
-    
-    def escape_block(self, children: list) -> Dict[str, Any]:
-        """
-        escape_block: "escape" "{" RAW_CONTENT "}"
-        Returns raw text node with unescaped content
-        """
-        if children:
-            raw_content = str(children[0])
-            return {
-                'type': 'Text',
-                'value': raw_content,
-                'raw': True  # Mark as raw/escaped content
-            }
-        return None
-    
     def full_element(self, children: list) -> Dict[str, Any]:
         """
         full_element: WORD class_sel* id_sel? attributes? body
@@ -229,7 +213,11 @@ class ASTTransformer(Transformer):
             'classes': classes,
             'id': element_id,
             'attributes': attributes,
-            'children': body_children
+            'children': body_children,
+            'meta': {
+                'line': getattr(children[0], 'line', 0),
+                'column': getattr(children[0], 'column', 0),
+            }
         }
     
     def text_content(self, children: list) -> Dict[str, Any]:
@@ -276,7 +264,11 @@ class ASTTransformer(Transformer):
         if value:
             return {
                 'type': 'Text',
-                'value': value
+                'value': value,
+                'meta': {
+                    'line': getattr(tokens[0], 'line', 0),
+                    'column': getattr(tokens[0], 'column', 0),
+                }
             }
         return None
     
@@ -311,10 +303,6 @@ class ASTTransformer(Transformer):
         """Keep Token; literal ')' is resolved in text_content"""
         return token
     
-    def ESCAPE(self, token: Token) -> str:
-        """Escape keyword - just return the string"""
-        return str(token)
-    
     def STRING(self, token: Token) -> str:
         """Remove quotes from strings"""
         s = str(token)
@@ -333,14 +321,6 @@ class ASTTransformer(Transformer):
             return 0
     
     def SPECIAL_ATTR(self, token: Token) -> str:
-        return str(token)
-    
-    def COMMENT(self, token: Token) -> None:
-        """Comments are discarded - return None"""
-        return None
-    
-    def RAW_CONTENT(self, token: Token) -> str:
-        """Raw content from escape blocks - return as-is"""
         return str(token)
     
     def SLASH(self, token: Token):
