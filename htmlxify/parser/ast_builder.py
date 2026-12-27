@@ -25,6 +25,12 @@ class ASTTransformer(Transformer):
         'ESCAPED_CLOSE_PAREN': ')',
     }
     
+    # Void tags that are never English words: a bare occurrence inside a
+    # body is an element, not text (e.g. 'p { br }' -> <p><br></p>).
+    # English-word void tags (link, source, area, base, ...) are excluded
+    # so prose like 'click the link' still renders as text.
+    BARE_VOID_TAGS = frozenset({'br', 'hr', 'img', 'input', 'wbr'})
+    
     def start(self, children: list) -> Dict[str, Any]:
         """Root: start: element+"""
         elements = [c for c in children if c is not None]
@@ -168,8 +174,26 @@ class ASTTransformer(Transformer):
         }
     
     def body_content(self, children: list) -> List[Any]:
-        """body_content: body_item*"""
-        return [c for c in children if c is not None]
+        """body_content: body_item* - promotes bare void tags to elements"""
+        result = []
+        for c in children:
+            if c is None:
+                continue
+            if (isinstance(c, dict) and c.get('type') == 'Text'
+                    and not c.get('raw')
+                    and c.get('value', '').strip().lower() in self.BARE_VOID_TAGS):
+                tag = c['value'].strip().lower()
+                c = {
+                    'type': 'Element',
+                    'tag': tag,
+                    'classes': [],
+                    'id': None,
+                    'attributes': {},
+                    'children': [],
+                    'meta': c.get('meta', {})
+                }
+            result.append(c)
+        return result
     
     def body_element(self, children: list) -> Dict[str, Any]:
         """Alias for full_element inside body"""

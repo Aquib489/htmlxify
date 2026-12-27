@@ -16,7 +16,7 @@ license_text = license_file.read_text(encoding='utf-8') if license_file.exists()
 
 setup(
     name='htmlxify',
-    version='1.0.6',
+    version='1.0.7',
     description='htmlxify - A simplified web markup language compiler that transpiles to HTML, CSS, and JavaScript',
     long_description=long_description,
     long_description_content_type='text/markdown',

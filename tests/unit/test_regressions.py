@@ -167,10 +167,47 @@ def test_empty_attribute_list():
 
 
 def test_bare_word_in_body_is_text():
-    ast, *_ = compile_src('p { br }')
+    ast, *_ = compile_src('p { hello }')
     child = ast['children'][0]['children'][0]
     assert child['type'] == 'Text'
-    assert child['value'] == 'br'
+    assert child['value'] == 'hello'
+
+
+def test_bare_void_tag_is_element():
+    ast, html, *_ = compile_src('p { br }')
+    child = ast['children'][0]['children'][0]
+    assert child['type'] == 'Element'
+    assert child['tag'] == 'br'
+    assert '<br>' in html
+
+
+def test_bare_void_tag_variants():
+    for tag in ('hr', 'img', 'input', 'wbr'):
+        ast, html, *_ = compile_src(f'p {{ {tag} }}')
+        child = ast['children'][0]['children'][0]
+        assert child['type'] == 'Element' and child['tag'] == tag, tag
+
+
+def test_english_word_void_tag_stays_text():
+    # 'link' is a common English word - bare use stays text
+    ast, *_ = compile_src('p { link }')
+    child = ast['children'][0]['children'][0]
+    assert child['type'] == 'Text'
+    assert child['value'] == 'link'
+
+
+def test_void_tag_with_attrs_still_element():
+    ast, *_ = compile_src('p { input(type: "text") }')
+    child = ast['children'][0]['children'][0]
+    assert child['type'] == 'Element'
+    assert child['attributes'] == {'type': 'text'}
+
+
+def test_escape_block_br_stays_raw_text():
+    ast, *_ = compile_src('pre { escape{ br } }')
+    child = ast['children'][0]['children'][0]
+    assert child['type'] == 'Text'
+    assert child.get('raw') is True
 
 
 # ---------- Escape block preprocessor (1.0.6) ----------

@@ -28,7 +28,8 @@ Add `--verbose` only when you need the compiler's step-by-step output.
 - Selectors: `tag.class#id` — classes and id in any order, both repeatable.
 - Text keeps its exact spacing: `and/or`, `cost is $5, ok?`, `(parens)` need no escaping.
 - `word(...)` glued to a word = attributes; `word (...)` spaced = literal text.
-- Bare words inside `{}` are text. Write `br()` or `br {}` for an element.
+- Void tags `br`, `hr`, `img`, `input`, `wbr` work bare: `p { br }` -> `<br>`.
+- Other bare words inside `{}` are text — write `link()` or `link {}` for elements.
 - Raw code samples: `pre { escape{ ... } }` — no space before `{`.
 - `escape` is a reserved keyword; avoid it as plain text before a `{`.
 - `javascript:`/`vbscript:`/`data:` URLs in href/src are dropped by the compiler.
