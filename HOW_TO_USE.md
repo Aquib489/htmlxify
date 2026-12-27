@@ -31,10 +31,7 @@ pip install htmlxify
 
 ```bash
 # Install dependencies
-pip install -r requirements.txt
-
-# Install in development mode
-pip install -e .
+pip install -e ".[lsp,dev]"
 
 # Verify it's installed
 htmlxify --help
@@ -55,7 +52,7 @@ div { Hello World }
 htmlxify mypage.htmlxify output/
 
 # Or using Python CLI
-python cli.py mypage.htmlxify output/
+python -m htmlxify.cli mypage.htmlxify output/
 ```
 
 This creates three files in the `output/` directory:
@@ -476,17 +473,17 @@ htmlxify input.htmlxify output/
 htmlxify input.htmlxify output/ --verbose
 
 # Or using Python CLI
-python cli.py input.htmlxify output/
-python cli.py input.htmlxify output/ --verbose
+python -m htmlxify.cli input.htmlxify output/
+python -m htmlxify.cli input.htmlxify output/ --verbose
 
 # With verbose output (shows each step)
-python cli.py input.htmlxify output/ --verbose
+python -m htmlxify.cli input.htmlxify output/ --verbose
 
 # Show help
-python cli.py --help
+python -m htmlxify.cli --help
 
 # Check version
-python cli.py --version
+python -m htmlxify.cli --version
 ```
 
 ### Output Directory
@@ -506,7 +503,7 @@ output/
 Use `--verbose` to see detailed compilation steps:
 
 ```bash
-python cli.py myfile.htmlxify output/ --verbose
+python -m htmlxify.cli myfile.htmlxify output/ --verbose
 ```
 
 Output:
@@ -778,7 +775,7 @@ Error: File 'myfile.htmlxify' not found
 **Solution:**
 - Make sure the file exists with `.htmlxify` extension
 - Check the file is in the current directory or use full path
-- Example: `python cli.py C:\path\to\myfile.htmlxify output/`
+- Example: `python -m htmlxify.cli C:\path\to\myfile.htmlxify output/`
 
 ### Issue: CSS Not Applying
 
@@ -824,7 +821,7 @@ The compiler automatically handles HTML encoding. Special characters should work
 **Solution:**
 Use verbose mode to see what's happening:
 ```bash
-python cli.py input.htmlxify output/ --verbose
+python -m htmlxify.cli input.htmlxify output/ --verbose
 ```
 
 ### Issue: Classes Not Styling (Classes & IDs Syntax)

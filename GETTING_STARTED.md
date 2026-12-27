@@ -15,24 +15,21 @@ Done! You can now use the `htmlxify` command.
 ### Option B: Install from Source (For Development)
 
 ```bash
-# Step 1: Install dependencies
-pip install -r requirements.txt
+# Installs the package plus language-server and dev/test dependencies
+pip install -e ".[lsp,dev]"
 
-# Step 2: Install in development mode
-pip install -e .
-
-# Step 3: Verify it works
+# Verify it works
 htmlxify --version
 ```
 
 ### Option C: Run Python CLI Directly
 
 ```bash
-# Step 1: Install dependencies
-pip install -r requirements.txt
+# Install the package (or just its runtime deps)
+pip install -e .
 
-# Step 2: Run the CLI
-python cli.py --version
+# Run the CLI
+python -m htmlxify.cli --version
 ```
 
 ## 2. Create Your First File (1 minute)
@@ -56,7 +53,7 @@ Save it in any directory.
 htmlxify hello.htmlxify output/
 
 # Or using Python directly
-python cli.py hello.htmlxify output/
+python -m htmlxify.cli hello.htmlxify output/
 ```
 
 You should see:
@@ -284,7 +281,7 @@ div(⚡-data: "myData") { ... }            // Data binding
 ## Common Questions
 
 **Q: Do I need to install anything to use htmlxify?**
-A: Yes, install from TestPyPI: `pip install htmlxify`
+A: Yes: `pip install htmlxify`
 
 **Q: Do I need Python?**
 A: Yes, Python 3.8+ is required to run htmlxify.
@@ -313,7 +310,7 @@ A: Yes! Edit the CSS file to customize the look.
 # Make sure file has .htmlxify extension
 htmlxify myfile.htmlxify output/
 # or
-python cli.py myfile.htmlxify output/
+python -m htmlxify.cli myfile.htmlxify output/
 ```
 
 ### Styles don't appear
@@ -328,7 +325,7 @@ python cli.py myfile.htmlxify output/
 # Use verbose mode to see details
 htmlxify myfile.htmlxify output/ --verbose
 # or
-python cli.py myfile.htmlxify output/ --verbose
+python -m htmlxify.cli myfile.htmlxify output/ --verbose
 
 # Common mistakes:
 # ❌ div .container (space before dot)
@@ -630,7 +627,7 @@ A: Yes! Edit the CSS file to customize the look.
 ### Error: File not found
 ```bash
 # Make sure file has .htmlxify extension and is in current directory
-python cli.py myfile.htmlxify output/
+python -m htmlxify.cli myfile.htmlxify output/
 ```
 
 ### Styles don't appear
@@ -643,7 +640,7 @@ python cli.py myfile.htmlxify output/
 ### Syntax error in markup
 ```bash
 # Use verbose mode to see details
-python cli.py myfile.htmlxify output/ --verbose
+python -m htmlxify.cli myfile.htmlxify output/ --verbose
 
 # Common mistakes:
 # ❌ div .container (space before dot)

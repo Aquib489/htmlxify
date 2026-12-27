@@ -19,6 +19,6 @@ Technical bits if you're curious:
 - Includes an experimental LSP and an agent skill directory
 - There's a browser playground (Pyodide): https://aquib489.github.io/htmlxify/
 
-Known weaknesses, filed as issues: `install_requires` includes dev deps that break Pyodide installs (#2).
+Known weaknesses: savings shrink on prose-heavy pages, and the LSP is experimental. v1.0.9 is on PyPI.
 
 Would love feedback on the benchmark methodology — is char-count/4 a reasonable token proxy, or should I wire up a real tokenizer (tiktoken) for the next revision?

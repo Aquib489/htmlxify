@@ -130,11 +130,8 @@ htmlxify --help                      # View help
 **Option 2: Install from Source (For Development)**
 
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Install package in development mode
-pip install -e .
+# Installs the package plus language-server and dev/test dependencies
+pip install -e ".[lsp,dev]"
 
 # 3. Use the command
 htmlxify myfile.htmlxify output/
@@ -143,8 +140,8 @@ htmlxify myfile.htmlxify output/
 **Option 3: Run Python CLI Directly**
 
 ```bash
-# 1. Install dependencies
-pip install -r requirements.txt
+# 1. Install the package (or just its runtime deps)
+pip install -e .
 
 # 2. Run the CLI
 python -m htmlxify.cli myfile.htmlxify output/
@@ -709,7 +706,7 @@ The PyPI package installs the `htmlxify` command-line tool:
    ```bash
    htmlxify mysite.htmlxify output/
    ```
-3. Requires Python 3.8+ and `pip install -r requirements.txt` dependencies (lark, etc.)
+3. Requires Python 3.8+; `pip install htmlxify` pulls only the 3 runtime deps (lark, tinycss2, cssbeautifier)
 
 ### Deploy Generated Files
 
@@ -764,9 +761,15 @@ The language server works with Sublime Text, Emacs, JetBrains IDEs, Helix, and a
 
 See `language_server/README.md` for detailed setup instructions.
 
+The language server requires the `lsp` extra:
+
+```bash
+pip install "htmlxify[lsp]"
+```
+
 ### Running the Server
 ```bash
-# After pip install
+# After pip install "htmlxify[lsp]"
 htmlxify-lsp
 
 # Or directly
@@ -830,9 +833,10 @@ See the `LICENSE` file for the full license text and details.
 ## 🤝 Contributing
 
 To contribute:
-1. Create a feature branch
-2. Write tests in `tests/unit/`
-3. Submit a pull request
+1. `pip install -e ".[lsp,dev]"` to get the package plus LSP and test dependencies
+2. Create a feature branch
+3. Write tests in `tests/unit/`
+4. Submit a pull request
 
 ## 📞 Support
 

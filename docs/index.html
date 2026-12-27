@@ -86,23 +86,15 @@ let pyodide = null;
 
 async function init() {
   pyodide = await loadPyodide();
-  setStatus('installing runtime deps…');
+  setStatus('installing htmlxify…');
   await pyodide.loadPackage('micropip');
-  // htmlxify's install_requires includes dev tools (pytest, mypy, coverage…)
-  // that don't build on Pyodide, so we install only its 3 runtime deps
-  // and unpack the htmlxify wheel ourselves. Network fetches happen in JS
-  // (Pyodide has no raw sockets).
-  const meta = await (await fetch('https://pypi.org/pypi/htmlxify/json')).json();
-  const wheel = meta.urls.find(u => u.packagetype === 'bdist_wheel');
-  const wheelBytes = new Uint8Array(await (await fetch(wheel.url)).arrayBuffer());
-  pyodide.FS.writeFile('/tmp/htmlxify.whl', wheelBytes);
+  // htmlxify>=1.0.9 has only 3 runtime deps, so a plain micropip install works.
+  // Network fetches happen in JS (Pyodide has no raw sockets).
   await pyodide.runPythonAsync(`
-import micropip, sysconfig, zipfile
-await micropip.install(['lark', 'tinycss2', 'cssbeautifier'])
-site = sysconfig.get_paths()['purelib']
-zipfile.ZipFile('/tmp/htmlxify.whl').extractall(site)
+import micropip
+await micropip.install('htmlxify')
 import htmlxify
-print('htmlxify', '${meta.info.version}')
+print('htmlxify installed')
 `);
   setStatus('ready — edit the source and press Compile', 'ok');
 }

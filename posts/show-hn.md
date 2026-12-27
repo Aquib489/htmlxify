@@ -35,11 +35,10 @@ What I measured (honest numbers, full methodology in BENCHMARK.md — these are 
 - Char counts are a proxy; I haven't run a real tokenizer benchmark yet.
 
 What's weak / known issues:
-- `install_requires` is bloated with dev deps, which also blocks Pyodide installs (issue #2)
 - Savings shrink a lot on prose-heavy pages
 - LSP is experimental
 
 Playground (compiles in-browser via Pyodide): https://aquib489.github.io/htmlxify/
-Repo: https://github.com/Aquib489/htmlxify — GPL-3.0, 73 unit tests passing, v1.0.8 on PyPI.
+Repo: https://github.com/Aquib489/htmlxify — GPL-3.0, 67 unit tests passing, v1.0.9 on PyPI.
 
 Happy to answer questions about the grammar or the benchmark methodology.

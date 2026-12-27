@@ -16,7 +16,7 @@ license_text = license_file.read_text(encoding='utf-8') if license_file.exists()
 
 setup(
     name='htmlxify',
-    version='1.0.8',
+    version='1.0.9',
     description='htmlxify - Token-efficient markup language that compiles to HTML, CSS, and JavaScript. Less code, faster builds.',
     long_description=long_description,
     long_description_content_type='text/markdown',
@@ -43,33 +43,14 @@ setup(
     
     # Dependencies
     install_requires=[
-        'attrs==25.4.0',
-        'black==23.12.1',
-        'cattrs==25.3.0',
-        'click==8.3.0',
-        'colorama==0.4.6',
-        'coverage==7.11.2',
-        'cssbeautifier==1.15.4',
-        'EditorConfig==0.17.1',
-        'iniconfig==2.3.0',
-        'jsbeautifier==1.15.4',
-        'lark==1.1.9',
-        'lsprotocol==2023.0.1',
-        'mypy==1.7.1',
-        'mypy_extensions==1.1.0',
-        'packaging==26.4',
-        'pathspec==0.12.1',
-        'platformdirs==4.5.0',
-        'pluggy==1.6.0',
-        'pygls==1.3.0',
-        'pytest==7.4.3',
-        'pytest-cov==4.1.0',
-        'six==1.17.0',
-        'sourcemap==0.2.1',
-        'tinycss2==1.2.1',
-        'typing_extensions==4.15.0',
-        'webencodings==0.5.1',
+        'lark>=1.1.9,<2',
+        'tinycss2>=1.2.1,<2',
+        'cssbeautifier>=1.15.4,<2',
     ],
+    extras_require={
+        'lsp': ['pygls==1.3.0', 'lsprotocol==2023.0.1'],
+        'dev': ['pytest>=7.4', 'pytest-cov>=4.1', 'black', 'mypy'],
+    },
     
     # Command-line scripts
     entry_points={

@@ -48,6 +48,6 @@ I wrote 4 sample pages (landing, form, invoice, article) in both htmlxify and eq
 
 ## What's still weak
 
-Generated HTML now links its own CSS/JS automatically (just fixed), `install_requires` is heavier than it should be (#2), and the LSP is experimental. v1.0.8 is on PyPI.
+`install_requires` is now just the 3 runtime deps (fixed in 1.0.9), and the LSP is experimental. v1.0.9 is on PyPI.
 
 If you've benchmarked DSL-vs-HTML token costs yourself, I'd love to compare methodologies — the char-count proxy is the weakest part of mine.
