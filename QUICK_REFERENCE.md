@@ -1,9 +1,21 @@
 # htmlxify Quick Reference
 
+Token-efficient markup: ~70% less source than HTML. Compiles to `.html` + `.css` + `.js`.
+
 ## Element Syntax
 
 ```
-element[.class][.class2][#id](attr: value) { content }
+element(.class)* (#id)? (attr: value)* { content }
+// selectors in any order: div#id.class works too
+```
+
+## Text Rules
+```
+p { and/or, $5, (parens) }        // punctuation preserved as written
+p { br }                          // bare void tags -> <br>, <hr>, <img>, <input>, <wbr>
+p { link }                        // other bare words -> text (use link() or link {})
+pre { escape{ ... } }             // raw block, no space before {
+a(href: "javascript:x") { }      // dangerous URLs are dropped automatically
 ```
 
 ## Cheat Sheet

@@ -21,10 +21,10 @@ This guide walks you through everything you need to know to use the htmlxify com
 
 ### Step 1: Install the Compiler
 
-**Option 1: Install from TestPyPI (Recommended)**
+**Option 1: Install from PyPI (Recommended)**
 
 ```bash
-pip install -i https://test.pypi.org/simple/ htmlxify
+pip install htmlxify
 ```
 
 **Option 2: Install from Source**

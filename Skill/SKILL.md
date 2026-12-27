@@ -1,6 +1,6 @@
 ---
 name: htmlxify
-description: Write static HTML pages in htmlxify's brace syntax and compile them. Use when the user asks to use htmlxify or to create or edit .htmlxify files.
+description: Write static HTML pages in htmlxify's token-efficient brace syntax and compile them. ~70% fewer tokens than HTML. Use when the user asks to use htmlxify or to create or edit .htmlxify files.
 compatibility: Python 3.8+, htmlxify==1.0.6
 ---
 

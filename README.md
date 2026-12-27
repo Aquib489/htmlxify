@@ -1,12 +1,14 @@
-# HTMLXIFY - Web Markup Compiler
+# HTMLXIFY - The Token-Efficient Markup Language
 
-A complete, production-ready compiler for **HTMLXIFY** - a simplified web markup language that transpiles to clean HTML, CSS, and JavaScript with no configuration needed.
+**Write less. Build faster. Ship web pages in a fraction of the tokens.**
 
-> **Write cleaner, faster markup. Build modern web pages in seconds.**
+HTMLXIFY is a compact markup language and compiler built for one thing: **saving tokens and iteration time** — especially when an AI agent is doing the writing. A page that costs thousands of HTML tokens costs a fraction of that in HTMLXIFY, compiles deterministically to clean HTML + CSS + JavaScript in milliseconds, and diffs small enough to review and edit quickly.
+
+> **Less markup in, same semantic HTML out. Zero boilerplate, zero config, instant builds.**
 
 ## 🌟 What is HTMLXIFY?
 
-HTMLXIFY is a lightweight markup language designed to make web development faster and cleaner. Instead of writing verbose HTML, you write simple, intuitive markup that compiles to production-ready HTML, CSS, and JavaScript.
+HTMLXIFY replaces verbose HTML boilerplate with a minimal brace syntax. You (or your AI agent) write a fraction of the characters; the compiler emits production-ready `<!DOCTYPE html>`, a responsive stylesheet, and JS handlers automatically.
 
 ### Before (Regular HTML):
 ```html
@@ -62,29 +64,40 @@ HTMLXIFY page.HTMLXIFY output/
 
 **71% less code to write. Same semantic HTML output. Zero boilerplate.**
 
+### Why HTMLXIFY? (The Token Angle)
+
+Every character an agent generates costs tokens — and tokens cost money, latency, and context window. HTMLXIFY is designed around that:
+
+- **Dramatically smaller source** — no `<!DOCTYPE>`, `<html>/<head>/<body>` wrappers, no closing-tag bookkeeping, no repeated attribute quoting.
+- **Whitespace-faithful text** — `and/or`, `$5, ok?`, `(parens)` need no escaping, so generated prose stays compact *and* correct.
+- **Deterministic, fast compiles** — single-pass Lark parser; `--quiet` mode prints nothing on success so agent builds stay cheap.
+- **Small diffs** — edits touch a few characters of source instead of re-indenting nested HTML.
+- **Built-in skill** — `Skill/` ships an agent skill (`SKILL.md` + `scripts/build.py`) so AI tools can write and compile HTMLXIFY correctly on the first try.
+
 ## ✨ Key Features
 
-- ✅ **Simple Syntax** - Intuitive markup language easy to learn
+- ✅ **Token-Efficient Syntax** - ~70% less markup than equivalent HTML
+- ✅ **Fast Compilation** - Single-pass compiler, instant results, `--quiet` mode
+- ✅ **Agent-Ready Skill** - `Skill/` provides SKILL.md + build script for AI assistants
 - ✅ **No Configuration** - Works out of the box with sensible defaults
 - ✅ **Auto-Generated CSS** - Comprehensive stylesheet automatically created
-- ✅ **API Integration** - Built-in support for backend calls with `⚡-call`
-- ✅ **Dynamic Data Binding** - Connect UI to data with `⚡-data`
+- ✅ **Auto-Generated JS** - API handlers, data bindings, animation utilities
+- ✅ **API Integration** - Built-in support for backend calls with `⚡-call` / `@-call`
+- ✅ **Dynamic Data Binding** - Connect UI to data with `⚡-data` / `@-data`
 - ✅ **Responsive Design** - Mobile-first CSS with breakpoints
-- ✅ **XSS Protection** - Automatic HTML escaping for security
-- ✅ **Fast Compilation** - Single-pass compiler, instant results
+- ✅ **Security** - HTML escaping plus `javascript:`/`vbscript:`/`data:` URL filtering
 - ✅ **Production Ready** - Generates clean, optimized code
-- ✅ **Void Elements** - Proper `<br>`, `<img>`, `<input>`, `<meta>`, etc. handling
-- ✅ **Escape Sequences** - Support for `/{`, `/}`, `/(`, `/)`
-- ✅ **Escape Blocks** - Raw content with `escape{ }` preserving braces, parentheses
+- ✅ **Void Elements** - Proper `<br>`, `<img>`, `<input>`, `<meta>`, etc. handling; bare `br`/`hr`/`img`/`input`/`wbr` work as elements
+- ✅ **Escape Sequences** - `/{`, `/}`, `/(`, `/)` for literal braces/parens (parens are auto-handled in most text)
+- ✅ **Escape Blocks** - Raw content with `escape{...}` preserving braces, parentheses
 - ✅ **Boolean Attributes** - HTML5 booleans like `disabled`, `checked`, `required`
-- ✅ **@ Alias** - Use `@-call` and `@-data` as alternatives to `⚡-call` and `⚡-data`
 - ✅ **Language Server** - LSP support for all IDEs (VS Code, Neovim, Sublime, etc.)
 
 ## 📋 Implementation Status
 
 | Feature | Status |
 |---------|--------|
-| **Parser** | ✅ Complete (13/13 tests passing) |
+| **Parser** | ✅ Complete (73/73 tests passing) |
 | **HTML Generator** | ✅ Complete (20+ KB output) |
 | **CSS Generator** | ✅ Complete (7.3 KB with defaults) |
 | **JavaScript Generator** | ✅ Complete (10.6 KB with API handlers) |
@@ -198,7 +211,7 @@ button.primary.large { ... }
 // IDs
 div#main { ... }
 
-// Classes and IDs together
+// Classes and IDs together (any order works: #id.class or .class#id)
 div.card#featured { ... }
 ```
 
@@ -218,22 +231,22 @@ form(novalidate) { ... }
 
 ### Escape Sequences
 
-When you need characters that conflict with syntax, use escape sequences:
+Characters that conflict with syntax can be escaped manually — though most text needs no escaping at all: parentheses, commas, slashes, and punctuation are preserved as written.
 
 ```markup
-// Escaped curly braces
+// Escaped curly braces (still required for literal { } in text)
 p { JSON: /{ "key": "value" /} }
 
-// Escaped parentheses  
-code { function/(/)/() /{ return true; /} }
-
-// Real-world example
+// Parentheses work unescaped in text
 p { Price: $99.99 (50% off) and formula: x^2 }
+
+// If a paren group is glued to a word it parses as attributes;
+// keep a space before it for literal text: 'word (text)' not 'word(text)'
 ```
 
 ### Escape Blocks
 
-For larger blocks of raw content with special characters, use `escape{ }`:
+For larger blocks of raw content with special characters, use `escape{` (no space before the brace):
 
 ```markup
 // Code with braces and parentheses
@@ -260,7 +273,7 @@ article {
 }
 ```
 
-The `escape{ }` block:
+The `escape{...}` block:
 - Preserves all special characters literally
 - Maintains whitespace and blank lines
 - Handles nested braces correctly
@@ -297,6 +310,8 @@ div {
   p { Another element }
 }
 ```
+
+Text is whitespace-faithful: original spacing is preserved (`and/or`, `Hello, world`, `(parens)` render exactly as written), and bare void tags `br`, `hr`, `img`, `input`, `wbr` inside a body become elements (`p { br }` → `<p><br></p>`). Other bare words are text — write `link()` or `link {}` for elements.
 
 ## 🔥 Advanced Features
 
@@ -449,6 +464,7 @@ HTMLXIFY.exe --help
 # Or using Python (if you prefer)
 python cli.py input.HTMLXIFY output/
 python cli.py input.HTMLXIFY output/ --verbose
+python cli.py input.HTMLXIFY output/ --quiet   # silent on success (for scripts/agents)
 python cli.py --version
 python cli.py --help
 ```

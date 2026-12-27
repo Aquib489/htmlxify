@@ -4,10 +4,10 @@ Welcome to htmlxify! This guide will get you up and running in 5 minutes.
 
 ## 1. Installation (1 minute)
 
-### Option A: Install from TestPyPI (Recommended)
+### Option A: Install from PyPI (Recommended)
 
 ```bash
-pip install -i https://test.pypi.org/simple/ htmlxify
+pip install htmlxify
 ```
 
 Done! You can now use the `htmlxify` command.
@@ -284,7 +284,7 @@ div(⚡-data: "myData") { ... }            // Data binding
 ## Common Questions
 
 **Q: Do I need to install anything to use htmlxify?**
-A: Yes, install from TestPyPI: `pip install -i https://test.pypi.org/simple/ htmlxify`
+A: Yes, install from TestPyPI: `pip install htmlxify`
 
 **Q: Do I need Python?**
 A: Yes, Python 3.8+ is required to run htmlxify.

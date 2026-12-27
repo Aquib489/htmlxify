@@ -1,5 +1,5 @@
 """
-Setup script for htmlxify - Web Markup Compiler
+Setup script for htmlxify - Token-Efficient Markup Language Compiler
 Allows installation via: pip install .
 """
 
@@ -17,7 +17,7 @@ license_text = license_file.read_text(encoding='utf-8') if license_file.exists()
 setup(
     name='htmlxify',
     version='1.0.7',
-    description='htmlxify - A simplified web markup language compiler that transpiles to HTML, CSS, and JavaScript',
+    description='htmlxify - Token-efficient markup language that compiles to HTML, CSS, and JavaScript. Less code, faster builds.',
     long_description=long_description,
     long_description_content_type='text/markdown',
     
@@ -93,7 +93,7 @@ setup(
         'Programming Language :: Python :: 3.12',
     ],
     
-    keywords='html compiler web markup transpiler htmlxify',
+    keywords='html compiler web markup transpiler htmlxify token-efficient ai llm dsl',
     
     python_requires='>=3.8',
     
