@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>htmlxify playground</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: #0f1115; color: #e6e6e6; }
+  header { padding: 16px 24px; border-bottom: 1px solid #262a33; display: flex;
+           align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .sub { color: #8b93a1; font-size: 13px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: calc(100vh - 57px); }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+  .pane { display: flex; flex-direction: column; min-height: 0; }
+  .pane + .pane { border-left: 1px solid #262a33; }
+  @media (max-width: 800px) { .pane + .pane { border-left: 0; border-top: 1px solid #262a33; } }
+  .pane-bar { padding: 8px 12px; font-size: 12px; color: #8b93a1; text-transform: uppercase;
+              letter-spacing: .05em; border-bottom: 1px solid #262a33; display: flex; gap: 8px; }
+  textarea, pre, iframe { flex: 1; border: 0; background: #14171d; color: #d6dae3;
+                         font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+                         font-size: 13px; padding: 12px; resize: none; }
+  textarea { outline: none; white-space: pre; }
+  pre { overflow: auto; margin: 0; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { background: none; border: 1px solid transparent; color: #8b93a1;
+                 font-size: 12px; padding: 2px 10px; border-radius: 4px; cursor: pointer; }
+  .tabs button.active { color: #e6e6e6; border-color: #3a4150; background: #1d212b; }
+  #compile-btn { margin-left: auto; background: #2f6fed; color: #fff; border: 0;
+                 padding: 6px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  #compile-btn:disabled { opacity: .5; cursor: wait; }
+  #status { padding: 8px 12px; font-size: 12px; color: #8b93a1; border-top: 1px solid #262a33;
+            min-height: 34px; white-space: pre-wrap; }
+  #status.err { color: #ff7b72; }
+  #status.ok { color: #56d364; }
+  iframe { background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>htmlxify playground</h1>
+  <span class="sub">compiles in your browser via Pyodide — nothing is uploaded</span>
+  <button id="compile-btn">Compile</button>
+</header>
+<main>
+  <div class="pane">
+    <div class="pane-bar">source (.htmlxify)</div>
+    <textarea id="src" spellcheck="false">html {
+  head {
+    title { Hello htmlxify }
+  }
+  body {
+    div#app.container {
+      h1.title { Welcome }
+      p.subtitle { Compiled entirely in your browser. }
+      button.primary(⚡-call: "trackCTAClick") { Click me }
+    }
+  }
+}</textarea>
+  </div>
+  <div class="pane">
+    <div class="pane-bar">
+      <div class="tabs">
+        <button data-tab="preview" class="active">Preview</button>
+        <button data-tab="html">HTML</button>
+        <button data-tab="css">CSS</button>
+        <button data-tab="js">JS</button>
+      </div>
+    </div>
+    <iframe id="preview" title="preview"></iframe>
+    <pre id="html" hidden></pre>
+    <pre id="css" hidden></pre>
+    <pre id="js" hidden></pre>
+  </div>
+</main>
+<div id="status">loading Python runtime…</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const statusEl = document.getElementById('status');
+const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = cls || ''; };
+
+let pyodide = null;
+
+async function init() {
+  pyodide = await loadPyodide();
+  setStatus('installing runtime deps…');
+  await pyodide.loadPackage('micropip');
+  // htmlxify's install_requires includes dev tools (pytest, mypy, coverage…)
+  // that don't build on Pyodide, so we install only its 3 runtime deps
+  // and unpack the htmlxify wheel ourselves. Network fetches happen in JS
+  // (Pyodide has no raw sockets).
+  const meta = await (await fetch('https://pypi.org/pypi/htmlxify/json')).json();
+  const wheel = meta.urls.find(u => u.packagetype === 'bdist_wheel');
+  const wheelBytes = new Uint8Array(await (await fetch(wheel.url)).arrayBuffer());
+  pyodide.FS.writeFile('/tmp/htmlxify.whl', wheelBytes);
+  await pyodide.runPythonAsync(`
+import micropip, sysconfig, zipfile
+await micropip.install(['lark', 'tinycss2', 'cssbeautifier'])
+site = sysconfig.get_paths()['purelib']
+zipfile.ZipFile('/tmp/htmlxify.whl').extractall(site)
+import htmlxify
+print('htmlxify', '${meta.info.version}')
+`);
+  setStatus('ready — edit the source and press Compile', 'ok');
+}
+
+// Compile in-memory: write source to a temp file, run the compiler, read outputs.
+const COMPILE_PY = `
+import traceback
+from htmlxify.parser.ast_builder import ASTBuilder
+from htmlxify.parser.indent_processor import IndentationProcessor
+from htmlxify.parser.escape_preprocessor import EscapeBlockPreprocessor
+from htmlxify.validator.semantic import SemanticValidator
+from htmlxify.generators.html_gen import HTMLGenerator
+from htmlxify.generators.css_gen import CSSGenerator
+from htmlxify.generators.js_gen import JSGenerator
+
+src = open('/tmp/input.htmlxify', encoding='utf-8').read()
+pre = EscapeBlockPreprocessor()
+processed = pre.preprocess(src)
+try:
+    ast = ASTBuilder(processed, 'input.htmlxify').parse()
+except Exception as e:
+    print('PARSE_ERROR: ' + str(e).splitlines()[0])
+    raise SystemExit(0)
+ast = pre.restore_escape_content(ast)
+ast = IndentationProcessor().process(ast)
+if not SemanticValidator(ast, 'input.htmlxify').validate():
+    print('VALIDATION_ERROR')
+    raise SystemExit(0)
+html, _map = HTMLGenerator(ast, 'input.htmlxify').generate()
+css = CSSGenerator(ast).generate()
+js = JSGenerator(ast).generate()
+for name, content in [('html', html), ('css', css), ('js', js)]:
+    open(f'/tmp/out.{name}', 'w', encoding='utf-8').write(content or '')
+print('OK')
+`;
+
+async function compile() {
+  const btn = document.getElementById('compile-btn');
+  btn.disabled = true;
+  setStatus('compiling…');
+  try {
+    const src = document.getElementById('src').value;
+    pyodide.FS.writeFile('/tmp/input.htmlxify', src);
+    const out = await pyodide.runPythonAsync(COMPILE_PY);
+    const results = {};
+    for (const ext of ['html', 'css', 'js']) {
+      try { results[ext] = pyodide.FS.readFile(`/tmp/out.${ext}`, { encoding: 'utf-8' }); }
+      catch (e) { results[ext] = ''; }
+    }
+    show('html', results.html);
+    document.getElementById('css').textContent = results.css;
+    document.getElementById('js').textContent = results.js;
+
+    // Live preview: inline the CSS, rewrite asset links to data/blob where possible.
+    let html = results.html || '';
+    if (results.css) {
+      html = html.replace('</head>', `<style>${results.css}</style></head>`);
+    }
+    if (results.js) {
+      html = html.replace(/<script src="[^"]*\.js"><\/script>/, `<script>${results.js}<\/script>`);
+      // also inject bare script tag if none present
+      if (!html.includes('<script')) html += `<script>${results.js}</script>`;
+    }
+    const frame = document.getElementById('preview');
+    frame.srcdoc = html;
+    setStatus('compiled — showing preview', 'ok');
+  } catch (e) {
+    setStatus('error: ' + String(e), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function show(tab, content) {
+  document.querySelectorAll('.tabs button').forEach(b =>
+    b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('preview').hidden = tab !== 'preview';
+  for (const t of ['html', 'css', 'js']) {
+    document.getElementById(t).hidden = t !== tab;
+  }
+  if (tab === 'html') document.getElementById('html').textContent = content;
+  document.querySelector(`.tabs button[data-tab="${tab}"]`).classList.add('active');
+}
+
+document.querySelectorAll('.tabs button').forEach(b =>
+  b.addEventListener('click', () => {
+    if (b.dataset.tab === 'preview') { show('preview'); return; }
+    show(b.dataset.tab);
+  }));
+
+document.getElementById('compile-btn').addEventListener('click', compile);
+document.getElementById('src').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') compile();
+});
+
+init().catch(e => setStatus('failed to load runtime: ' + e, 'err'));
+</script>
+</body>
+</html>

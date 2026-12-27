@@ -1,14 +1,16 @@
-# HTMLXIFY - The Token-Efficient Markup Language
+# HTMLXIFY
 
-**Write less. Build faster. Ship web pages in a fraction of the tokens.**
+**A compact brace syntax that compiles to HTML, with an agent skill. Token savings not yet benchmarked.**
 
-HTMLXIFY is a compact markup language and compiler built for one thing: **saving tokens and iteration time** — especially when an AI agent is doing the writing. A page that costs thousands of HTML tokens costs a fraction of that in HTMLXIFY, compiles deterministically to clean HTML + CSS + JavaScript in milliseconds, and diffs small enough to review and edit quickly.
+HTMLXIFY is a markup language and compiler: you write `tag.class { content }` instead of HTML boilerplate, and it emits `<!DOCTYPE html>`, a stylesheet, and JS handlers. It ships with an agent skill (`Skill/`) so AI assistants can write and compile it correctly.
 
-> **Less markup in, same semantic HTML out. Zero boilerplate, zero config, instant builds.**
+> **Honest status:** measured savings are real but modest — see [BENCHMARK.md](BENCHMARK.md). Against hand-minified HTML the source-size gap nearly disappears; the bigger win is that the compiler generates the CSS/JS boilerplate for you.
+>
+> **Try it in your browser:** [htmlxify playground](https://aquib489.github.io/htmlxify/) (compiles via Pyodide, nothing uploaded).
 
 ## 🌟 What is HTMLXIFY?
 
-HTMLXIFY replaces verbose HTML boilerplate with a minimal brace syntax. You (or your AI agent) write a fraction of the characters; the compiler emits production-ready `<!DOCTYPE html>`, a responsive stylesheet, and JS handlers automatically.
+HTMLXIFY replaces verbose HTML boilerplate with a minimal brace syntax. You (or your AI agent) write less source; the compiler emits `<!DOCTYPE html>`, a responsive stylesheet, and JS handlers automatically.
 
 ### Before (Regular HTML):
 ```html
@@ -31,7 +33,7 @@ HTMLXIFY replaces verbose HTML boilerplate with a minimal brace syntax. You (or 
 
 ### After (HTMLXIFY):
 
-Write this in a file named `page.HTMLXIFY`:
+Write this in a file named `page.htmlxify`:
 
 ```markup
 html {
@@ -54,15 +56,15 @@ html {
 
 Then compile:
 ```bash
-HTMLXIFY page.HTMLXIFY output/
+htmlxify page.htmlxify output/
 ```
 
-**Result:** Identical output to the "Before" HTML code!
-- All the boilerplate (doctype, html, head, meta tags) is generated automatically
-- Responsive CSS is auto-generated (7+ KB)
-- JavaScript handlers are auto-generated (10+ KB)
+**Result:** equivalent semantic HTML — with honest differences:
+- `⚡-call: "trackClick"` becomes `data-api-call="trackClick"` + a generated JS handler, not `onclick`
+- Boilerplate (doctype, html, head, meta tags) is generated automatically
+- A responsive stylesheet and JS runtime are emitted alongside the HTML
 
-**71% less code to write. Same semantic HTML output. Zero boilerplate.**
+On our 4 sample pages, source is ~28% smaller than typical agent-style HTML — see [BENCHMARK.md](BENCHMARK.md) for the real numbers and where HTML wins.
 
 ### Why HTMLXIFY? (The Token Angle)
 
@@ -76,8 +78,8 @@ Every character an agent generates costs tokens — and tokens cost money, laten
 
 ## ✨ Key Features
 
-- ✅ **Token-Efficient Syntax** - ~70% less markup than equivalent HTML
-- ✅ **Fast Compilation** - Single-pass compiler, instant results, `--quiet` mode
+- ✅ **Compact Syntax** - brace/selector shorthand, ~28% less source than verbose HTML on benchmark pages (see [BENCHMARK.md](BENCHMARK.md))
+- ✅ **Fast Compilation** - single-pass Lark parser, deterministic output, `--quiet` mode for scripts/agents
 - ✅ **Agent-Ready Skill** - `Skill/` provides SKILL.md + build script for AI assistants
 - ✅ **No Configuration** - Works out of the box with sensible defaults
 - ✅ **Auto-Generated CSS** - Comprehensive stylesheet automatically created
@@ -85,13 +87,12 @@ Every character an agent generates costs tokens — and tokens cost money, laten
 - ✅ **API Integration** - Built-in support for backend calls with `⚡-call` / `@-call`
 - ✅ **Dynamic Data Binding** - Connect UI to data with `⚡-data` / `@-data`
 - ✅ **Responsive Design** - Mobile-first CSS with breakpoints
-- ✅ **Security** - HTML escaping plus `javascript:`/`vbscript:`/`data:` URL filtering
-- ✅ **Production Ready** - Generates clean, optimized code
+- ✅ **Security** - HTML escaping plus `javascript:`/`vbscript:`/`data:` URL filtering in URL attributes
 - ✅ **Void Elements** - Proper `<br>`, `<img>`, `<input>`, `<meta>`, etc. handling; bare `br`/`hr`/`img`/`input`/`wbr` work as elements
 - ✅ **Escape Sequences** - `/{`, `/}`, `/(`, `/)` for literal braces/parens (parens are auto-handled in most text)
 - ✅ **Escape Blocks** - Raw content with `escape{...}` preserving braces, parentheses
 - ✅ **Boolean Attributes** - HTML5 booleans like `disabled`, `checked`, `required`
-- ✅ **Language Server** - LSP support for all IDEs (VS Code, Neovim, Sublime, etc.)
+- ✅ **Language Server (experimental)** - LSP implementation in `language_server/` covering diagnostics, completion, hover, outline, formatting
 
 ## 📋 Implementation Status
 
@@ -106,7 +107,7 @@ Every character an agent generates costs tokens — and tokens cost money, laten
 | **Backend Integration** | ✅ Complete (API calls with ⚡-call / @-call) |
 | **Semantic Validator** | ✅ Complete |
 | **Escape Blocks** | ✅ Complete (raw content with braces, parens) |
-| **Language Server (LSP)** | ✅ Complete (works with all IDEs) |
+| **Language Server (LSP)** | ⚠️ Implemented, experimental (diagnostics, completion, hover, outline, formatting) |
 
 ## 🚀 Quick Start
 
@@ -120,10 +121,10 @@ pip install htmlxify
 
 Then use the command:
 ```bash
-HTMLXIFY myfile.HTMLXIFY output/
-HTMLXIFY hello.HTMLXIFY output/ --verbose  # With verbose output
-HTMLXIFY --version                   # Check version
-HTMLXIFY --help                      # View help
+htmlxify myfile.htmlxify output/
+htmlxify hello.htmlxify output/ --verbose  # With verbose output
+htmlxify --version                   # Check version
+htmlxify --help                      # View help
 ```
 
 **Option 2: Install from Source (For Development)**
@@ -136,7 +137,7 @@ pip install -r requirements.txt
 pip install -e .
 
 # 3. Use the command
-HTMLXIFY myfile.HTMLXIFY output/
+htmlxify myfile.htmlxify output/
 ```
 
 **Option 3: Run Python CLI Directly**
@@ -146,13 +147,13 @@ HTMLXIFY myfile.HTMLXIFY output/
 pip install -r requirements.txt
 
 # 2. Run the CLI
-python cli.py myfile.HTMLXIFY output/
-python cli.py hello.HTMLXIFY output/ --verbose  # With verbose output
+python -m htmlxify.cli myfile.htmlxify output/
+python -m htmlxify.cli hello.htmlxify output/ --verbose  # With verbose output
 ```
 
 ### Your First HTMLXIFY File
 
-Create a file named `hello.HTMLXIFY`:
+Create a file named `hello.htmlxify`:
 
 ```markup
 div#app.container {
@@ -165,16 +166,16 @@ Compile it:
 
 ```bash
 # Using installed package (recommended)
-HTMLXIFY hello.HTMLXIFY output/
+htmlxify hello.htmlxify output/
 
 # Or using Python directly
-python cli.py hello.HTMLXIFY output/
+python -m htmlxify.cli hello.htmlxify output/
 ```
 
 This generates:
-- `output/hello.html` - Clean, semantic HTML (20+ KB)
-- `output/hello.css` - Responsive stylesheet (7.3 KB)
-- `output/hello.js` - JavaScript handlers (10.6 KB)
+- `output/hello.html` - Clean, semantic HTML
+- `output/hello.css` - Responsive stylesheet (when styles are used)
+- `output/hello.js` - JavaScript handlers & utilities
 - `output/hello.html.map` - Source map for debugging
 
 Open `output/hello.html` in your browser and you're done! 🎉
@@ -455,25 +456,20 @@ table.comparison {
 ### Basic Compilation
 
 ```bash
-# Using executable (recommended - no Python needed)
-HTMLXIFY.exe input.HTMLXIFY output/
-HTMLXIFY.exe input.HTMLXIFY output/ --verbose
-HTMLXIFY.exe --version
-HTMLXIFY.exe --help
+# Using installed package
+htmlxify input.htmlxify output/
+htmlxify input.htmlxify output/ --verbose
+htmlxify input.htmlxify output/ --quiet   # silent on success (for scripts/agents)
+htmlxify --version
+htmlxify --help
 
-# Or using Python (if you prefer)
-python cli.py input.HTMLXIFY output/
-python cli.py input.HTMLXIFY output/ --verbose
-python cli.py input.HTMLXIFY output/ --quiet   # silent on success (for scripts/agents)
-python cli.py --version
-python cli.py --help
+# Or using Python directly
+python -m htmlxify.cli input.htmlxify output/
 ```
-
-**Note:** Both commands do exactly the same thing. The `.exe` is faster and doesn't require Python installed.
 
 ### Output Files
 
-For input file `mypage.HTMLXIFY`, the compiler generates:
+For input file `mypage.htmlxify`, the compiler generates:
 
 ```
 output/
@@ -502,10 +498,11 @@ HTMLXIFY/
 │   └── utils/
 ├── tests/
 │   └── unit/test_parser.py        # 13 comprehensive tests
-├── example.HTMLXIFY                     # Full feature demonstration
-├── language_server/               # Future LSP support (planned)
+├── example.htmlx                  # Full feature demonstration
+├── benchmarks/                     # Source-size benchmark (BENCHMARK.md)
+├── language_server/               # Experimental LSP implementation
 ├── dist/
-│   └── HTMLXIFY.exe                  # Standalone executable (Windows)
+│   └── dist/                       # Built distributions (wheels/sdists)
 ├── build/
 │   └── HTMLXIFY/                     # Build directory with dependencies
 ├── example_backend.py             # Example Flask backend
@@ -625,7 +622,7 @@ nav.navbar {
 
 div.hero {
   h1 { Build Faster With HTMLXIFY }
-  p { Write 72% less code. Ship in days, not weeks. }
+  p { Compact syntax, measured savings — see BENCHMARK.md }
   button.cta(⚡-call: "trackCTAClick") { Get Started }
 }
 
@@ -641,7 +638,7 @@ div.features {
     }
     div.feature-card {
       h3 { Powerful }
-      p { Generates production-ready code }
+      p { Generates clean semantic HTML }
     }
   }
 }
@@ -653,23 +650,24 @@ footer.footer {
 
 ## 🔒 Security
 
-The compiler includes built-in security features:
+The compiler includes built-in safety features:
 
-- **XSS Prevention**: All user content is HTML-escaped automatically
-- **Attribute Validation**: Prevents malicious attribute values
-- **Safe Defaults**: Strict mode for all generated code
-- **No Inline Scripts**: All JavaScript is external and sandboxed
+- **HTML escaping** for text content
+- **URL scheme filtering**: `javascript:`/`vbscript:`/unsafe `data:` URLs are dropped from URL-bearing attributes (`href`, `src`, `action`, etc.)
+- **JS string escaping** for generated handlers (`⚡-call`/`⚡-data` values are JSON-escaped)
+
+Note: this is output hygiene, not a full XSS defense — sanitize untrusted data at your backend regardless.
 
 ## 🐛 Troubleshooting
 
 ### Issue: "File not found" error
 
 ```bash
-# Make sure file has .HTMLXIFY extension
-python cli.py myfile.HTMLXIFY output/
+# Make sure file has .htmlxify/.htmlx extension
+htmlxify myfile.htmlxify output/
 
 # Make sure output directory exists or will be created
-python cli.py input.HTMLXIFY ./dist/
+htmlxify input.htmlxify ./dist/
 ```
 
 ### Issue: Classes or IDs not styling
@@ -689,7 +687,7 @@ div #my-id { ... }
 
 Run with `--verbose` flag:
 ```bash
-python cli.py input.HTMLXIFY output/ --verbose
+htmlxify input.htmlxify output/ --verbose
 ```
 
 ## 📚 Learning Resources
@@ -697,23 +695,25 @@ python cli.py input.HTMLXIFY output/ --verbose
 1. **Start Simple**: Try the Quick Start above
 2. **Language Syntax**: Read the syntax guide section
 3. **Advanced Features**: Explore ⚡-call and ⚡-data attributes
-4. **Real Examples**: Check `example.HTMLXIFY` for a complete demo
+4. **Real Examples**: Check `example.htmlx` for a complete demo
 5. **Test Suite**: Review `tests/unit/test_parser.py` for patterns
 
 ## 🚀 Distribution & Deployment
 
-### Share the Executable
+### Share the Package
 
-1. Give users `HTMLXIFY.exe` from the `dist/` folder
-2. Users can compile ANY `.HTMLXIFY` file with one command:
+The PyPI package installs the `htmlxify` command-line tool:
+
+1. Users run `pip install htmlxify`
+2. They can compile any `.htmlxify`/`.htmlx` file:
    ```bash
-   HTMLXIFY.exe mysite.HTMLXIFY output/
+   htmlxify mysite.htmlxify output/
    ```
-3. No Python installation, no dependencies, no configuration needed
+3. Requires Python 3.8+ and `pip install -r requirements.txt` dependencies (lark, etc.)
 
 ### Deploy Generated Files
 
-1. Compile your `.HTMLXIFY` file to get HTML, CSS, JS
+1. Compile your `.htmlxify` file to get HTML, CSS, JS
 2. Configure API URL (3 simple ways):
    ```html
    <!-- Option 1: Meta tag -->
@@ -730,32 +730,17 @@ python cli.py input.HTMLXIFY output/ --verbose
 
 ## 🖥️ IDE Support (Language Server)
 
-HTMLXIFY includes a **professional-grade Language Server Protocol (LSP)** implementation that works with any IDE:
+HTMLXIFY ships an **experimental Language Server Protocol (LSP)** implementation in `language_server/` that works with any LSP-capable editor:
 
-### Features (18+ LSP capabilities)
+### Implemented features
 
-**Core Features:**
-- ✅ Real-time error detection (parser diagnostics)
-- ✅ Code completion (100+ HTML tags, attributes, escape blocks, snippets)
-- ✅ Hover documentation (tags, @-call/@-data, escape blocks)
-- ✅ Document outline/symbols (tags, IDs, classes hierarchy)
-- ✅ Auto-formatting (smart indentation)
+- Diagnostics from the real parser (with line numbers)
+- Completion for tags, attributes, and snippets
+- Hover documentation, document symbols/outline
+- Document formatting
+- Go-to-definition / find-references / rename for IDs and classes
 
-**Navigation:**
-- ✅ Go-to-definition (jump to ID/class definitions)
-- ✅ Find all references (locate all usages of ID/class)
-- ✅ Workspace symbol search (Ctrl+T to find symbols across files)
-
-**Editing:**
-- ✅ Rename support (rename IDs/classes across document)
-- ✅ Code actions (quick fixes for void elements, missing braces)
-- ✅ Signature help (attribute hints while typing)
-- ✅ Document highlight (highlight matching symbols)
-
-**Code Intelligence:**
-- ✅ Folding ranges (collapse/expand code blocks)
-- ✅ Selection range (smart expand/shrink selection)
-- ✅ Document links (clickable URLs in code)
+> **Status: experimental.** It covers the core editing loop; expect rough edges. Bug reports welcome.
 
 ### VS Code Setup
 ```json
@@ -796,7 +781,7 @@ After installing and creating your first file:
 2. **Build a landing page** - Try navbar, hero, features, pricing, footer
 3. **Make it dynamic** - Add ⚡-call endpoints for buttons
 4. **Deploy to internet** - Upload files and configure API URL
-5. **Share the compiler** - Give others `HTMLXIFY.exe` to build their own sites
+5. **Share the compiler** - Others can `pip install htmlxify` and build their own sites
 
 ## 💡 Tips & Tricks
 
@@ -805,7 +790,7 @@ After installing and creating your first file:
 Create template files you can copy and modify:
 
 ```markup
-// pricing-card.HTMLXIFY
+// pricing-card.htmlxify
 div.pricing-card {
   h3 { Plan Name }
   p.price { $X/month }
@@ -853,7 +838,7 @@ To contribute:
 
 For questions or issues:
 1. Check the troubleshooting section above
-2. Review the example.HTMLXIFY example
+2. Review the example.htmlx example
 3. Check generated HTML/CSS/JS for clues
 
 ---

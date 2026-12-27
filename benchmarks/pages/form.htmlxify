@@ -1,0 +1,20 @@
+html {
+  head { title { Sign up } }
+  body {
+    div.form-wrap {
+      h1 { Create account }
+      form.signup(action: "/register", method: "post") {
+        label { Email }
+        input(type: "email", name: "email", required, placeholder: "you@example.com")
+        label { Password }
+        input(type: "password", name: "password", required, minlength: "8")
+        label {
+          input(type: "checkbox", name: "tos", required)
+          I agree to the terms
+        }
+        button(type: "submit", disabled) { Create account }
+        a(href: "/login") { Already have an account? }
+      }
+    }
+  }
+}

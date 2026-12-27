@@ -1,0 +1,15 @@
+html {
+  head { title { Field notes — week 42 } }
+  body {
+    article.post {
+      h1 { Week 42: ships and bugs }
+      p { This week we shipped the new dashboard and fixed the race condition in sync. It was a long week — coffee intake was roughly 40% above baseline. }
+      h2 { What worked }
+      p { The new onboarding flow lifted activation by 8%. Users reached the aha moment two days sooner on average. }
+      h2 { What didn't }
+      p { The migration script broke on Postgres 15. We rolled back and patched the type coercion. Lesson learned: test against every supported version. }
+      blockquote { "Ship small, measure everything." — Team retro }
+      p { Next week: performance budget and a11y audit. And/or maybe a vacation. Cost is $5/mo either way. }
+    }
+  }
+}

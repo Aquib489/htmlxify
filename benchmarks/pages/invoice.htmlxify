@@ -1,0 +1,20 @@
+html {
+  head { title { Invoice #1042 } }
+  body {
+    div.invoice {
+      h1 { Invoice }
+      p.meta { Bill to: Jane Doe, 12 Main St }
+      table {
+        tr { th { Item } th { Qty } th { Price } }
+        tr { td { Consulting } td { 10 } td { $1,200 } }
+        tr { td { Design } td { 4 } td { $800 } }
+        tr.total { td { Total } td { } td { $2,000 } }
+      }
+      div.actions {
+        button(⚡-call: "markPaid") { Mark paid }
+        a(href: "/invoices") { Back }
+      }
+      p.notes { Payment due within 30 days. Questions? Reply to this invoice. }
+    }
+  }
+}

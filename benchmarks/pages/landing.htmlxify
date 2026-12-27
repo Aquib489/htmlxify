@@ -1,0 +1,28 @@
+html {
+  head {
+    title { Acme — Analytics for small teams }
+    meta(name: "description", content: "Simple analytics")
+  }
+  body {
+    nav.navbar {
+      div.brand { Acme }
+      div.menu {
+        a(href: "/") { Home }
+        a(href: "/pricing") { Pricing }
+        a(href: "/docs") { Docs }
+      }
+      button(cta: "Sign up") { Get started }
+    }
+    div.hero {
+      h1.hero-title { Know what your users do }
+      p.hero-subtitle { Privacy-first analytics in 5 minutes }
+      button.primary { Start free }
+    }
+    div.features {
+      div.card { h3 { Real-time } p { Live dashboards } }
+      div.card { h3 { Private } p { EU hosting, no cookies } }
+      div.card { h3 { Cheap } p { Free up to 10k events } }
+    }
+    footer { p.copyright { © 2026 Acme } }
+  }
+}

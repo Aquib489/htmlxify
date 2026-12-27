@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign up</title>
+</head>
+<body>
+  <div class="form-wrap">
+    <h1>Create account</h1>
+    <form class="signup" action="/register" method="post">
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="8">
+      </div>
+      <div class="field checkbox">
+        <label><input type="checkbox" name="tos" required> I agree to the terms</label>
+      </div>
+      <button type="submit" disabled>Create account</button>
+      <p class="alt"><a href="/login">Already have an account?</a></p>
+    </form>
+  </div>
+</body>
+</html>

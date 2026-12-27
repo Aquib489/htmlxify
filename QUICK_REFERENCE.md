@@ -1,6 +1,6 @@
 # htmlxify Quick Reference
 
-Token-efficient markup: ~70% less source than HTML. Compiles to `.html` + `.css` + `.js`.
+Compact brace syntax that compiles to `.html` + `.css` + `.js`. ~28% less source than verbose HTML on benchmark pages (see BENCHMARK.md).
 
 ## Element Syntax
 

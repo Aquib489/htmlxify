@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Field notes — week 42</title>
+</head>
+<body>
+  <article class="post">
+    <h1>Week 42: ships and bugs</h1>
+    <p>This week we shipped the new dashboard and fixed the race condition in sync. It was a long week — coffee intake was roughly 40% above baseline.</p>
+
+    <h2>What worked</h2>
+    <p>The new onboarding flow lifted activation by 8%. Users reached the aha moment two days sooner on average.</p>
+
+    <h2>What didn't</h2>
+    <p>The migration script broke on Postgres 15. We rolled back and patched the type coercion. Lesson learned: test against every supported version.</p>
+
+    <blockquote>"Ship small, measure everything." — Team retro</blockquote>
+
+    <p>Next week: performance budget and a11y audit. And/or maybe a vacation. Cost is $5/mo either way.</p>
+  </article>
+</body>
+</html>
