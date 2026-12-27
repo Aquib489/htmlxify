@@ -1,7 +1,7 @@
 ---
 name: htmlxify
 description: Write static HTML pages in htmlxify's compact brace syntax and compile them to HTML+CSS+JS. Use when the user asks to use htmlxify, save tokens building web pages, or create/edit .htmlxify files.
-compatibility: Python 3.8+, htmlxify>=1.1.0
+compatibility: Python 3.8+, htmlxify>=1.2.0
 ---
 
 # htmlxify
@@ -11,7 +11,7 @@ Compact markup that compiles to a complete static site: `.html` + `.css` + `.js`
 ## Setup
 
 ```bash
-pip install "htmlxify>=1.1.0"
+pip install "htmlxify>=1.2.0"
 ```
 
 ## Build loop
@@ -49,5 +49,11 @@ html {
 - `escape` is a reserved keyword; avoid it as plain text before a `{`.
 - `javascript:`/`vbscript:`/`data:` URLs in href/src are dropped by the compiler.
 - Author blocks (glued brace, raw content): `css{ ... }` appends to the `.css` file, `js{ ... }` appends to the `.js` file. `css {` with a space is an element, not a block.
+- Variables: `set(key: "value")` anywhere; interpolate with `$key` in text and `"$key"`/`"${key}"` in quoted attrs. Unknown `$names` stay literal (needed for `each`).
+- Partials: `use(name: "nav", title: "Hi")` inlines `partials/nav.htmlxify` (also `_partials/`, `components/`, or same dir). Extra attrs become variables inside the partial.
+- Directives: `if: "key"` hides element when `window.__HTMLXIFY_DATA.key`/`dataBindings.key` is falsy; `each: "key"` repeats element per array item with `$item`, `$item.field`, `$index`.
+- API calls: `button(⚡-call: "ep", method: "GET", params: "a=1")` — method defaults POST, params append to URL.
+- Animations: `animate: "name duration timing"` — presets: fade, slide, bounce, spin, float, pulse, shake, glow, flip3d, rotate3d, cardflip, float3d. Custom names get a default fade keyframes; define your own via `css{ @keyframes ... }`.
 - Per-element styling without blocks: `style: "prop: value"` and `animate: name` attributes.
+- Project mode: `htmlxify src/ out/` compiles every page; files/dirs starting with `_` or named partials/, _partials/, components/ are skipped.
 - Use plain HTML instead when the user needs an existing HTML codebase.

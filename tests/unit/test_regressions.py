@@ -322,3 +322,86 @@ def test_word_prefixed_css_not_block():
     # 'mycss{' must not be treated as an author block
     _, html, css, js = compile_src('mycss{ stuff }')
     assert '/* Author CSS */' not in css
+
+
+# ---------- Variables, partials, directives, API opts, animations (1.2.0) ----------
+
+def _compile_full(source: str, tmp_path=None):
+    """compile_src + directive pipeline (vars/use) like the CLI does"""
+    from htmlxify.utils.directives import resolve_uses, collect_vars, strip_directives
+    pp = EscapeBlockPreprocessor()
+    pre = pp.preprocess(source)
+    ast = pp.restore_escape_content(ASTBuilder(pre, 'test').parse())
+    ast = IndentationProcessor().process(ast)
+    ast = resolve_uses(ast, tmp_path or __import__('pathlib').Path('.'))
+    ast['vars'] = collect_vars(ast)
+    ast = strip_directives(ast)
+    html, _ = HTMLGenerator(ast, 'test').generate()
+    css = CSSGenerator(ast).generate()
+    js = JSGenerator(ast).generate()
+    return ast, html, css, js
+
+
+def test_set_var_interpolates_text():
+    _, html, *_ = _compile_full('set(name: "World") p { Hello $name }')
+    assert 'Hello World' in html
+    assert '$name' not in html
+
+
+def test_set_var_interpolates_attr_and_text():
+    _, html, *_ = _compile_full('set(url: "x") a(href: "/$url", title: "${url}") { Go $url }')
+    assert 'href="/x"' in html
+    assert 'title="x"' in html
+    assert 'Go x' in html
+
+
+def test_unknown_var_stays_literal():
+    _, html, *_ = _compile_full('p { price is $5 }')
+    assert '$5' in html
+
+
+def test_use_partial_inlines(tmp_path):
+    (tmp_path / 'partials').mkdir()
+    (tmp_path / 'partials' / 'nav.htmlxify').write_text(
+        'nav { span { $site } }', encoding='utf-8')
+    _, html, *_ = _compile_full(
+        'set(site: "Acme") use(name: "nav")', tmp_path)
+    assert '<nav>' in html and 'Acme' in html
+
+
+def test_use_partial_missing_is_visible():
+    _, html, *_ = _compile_full('use(name: "nope")')
+    assert 'partial not found' in html
+
+
+def test_if_each_emit_data_attrs_and_runtime():
+    _, html, _, js = _compile_full(
+        'div(if: "loggedIn") { Hi } li(each: "items") { $item }')
+    assert 'data-if="loggedIn"' in html
+    assert 'data-each="items"' in html
+    assert '__applyEachDirectives' in js
+
+
+def test_api_method_params_attrs():
+    _, html, *_ = compile_src(
+        'button(⚡-call: "getUser", method: "GET", params: "id=1") { Go }')
+    assert 'data-api-method="GET"' in html
+    assert 'data-api-params="id=1"' in html
+    assert 'data-api-call="getUser"' in html
+
+
+def test_animate_preset_3d():
+    _, _, css, _ = compile_src('div(animate: "flip3d 2s") { X }')
+    assert 'animation: flip3d 2s' in css
+    assert 'transform-style: preserve-3d' in css
+    assert '@keyframes flip3d' in css
+
+
+def test_animate_builtin_no_duplicate_keyframes():
+    _, _, css, _ = compile_src('div(animate: "spin") { X } div(animate: "spin") { Y }')
+    assert css.count('@keyframes spin') == 1
+
+
+def test_animate_attr_not_in_html():
+    _, html, *_ = compile_src('div(animate: "fade") { X }')
+    assert 'animate=' not in html

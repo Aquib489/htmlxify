@@ -424,6 +424,61 @@ footer {
   50% { transform: translateY(-10px); }
 }
 
+/* 2D presets */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(102, 126, 234, 0.4); }
+  50% { box-shadow: 0 0 25px rgba(102, 126, 234, 0.9); }
+}
+
+/* 3D presets (self-contained perspective) */
+@keyframes flip3d {
+  0% { transform: perspective(600px) rotateY(0deg); }
+  50% { transform: perspective(600px) rotateY(180deg); }
+  100% { transform: perspective(600px) rotateY(360deg); }
+}
+
+@keyframes rotate3d {
+  0% { transform: perspective(800px) rotateX(0deg) rotateY(0deg); }
+  100% { transform: perspective(800px) rotateX(360deg) rotateY(360deg); }
+}
+
+@keyframes cardflip {
+  0% { transform: perspective(800px) rotateY(0deg); }
+  50% { transform: perspective(800px) rotateY(180deg); }
+  100% { transform: perspective(800px) rotateY(360deg); }
+}
+
+@keyframes float3d {
+  0%, 100% { transform: perspective(800px) translateY(0) translateZ(0); }
+  50% { transform: perspective(800px) translateY(-14px) translateZ(30px); }
+}
+
+/* 3D helper classes */
+.perspective { perspective: 800px; }
+.preserve-3d { transform-style: preserve-3d; }
+
 /* Responsive */
 @media (max-width: 768px) {
   h1 { font-size: 1.75rem; }
@@ -446,7 +501,16 @@ footer {
 """
     
     # Keyframe names already provided by DEFAULT_STYLES
-    _BUILTIN_KEYFRAMES = frozenset({'fade', 'slide', 'bounce'})
+    _BUILTIN_KEYFRAMES = frozenset({
+        'fade', 'slide', 'bounce',
+        # 2D
+        'spin', 'float', 'pulse', 'shake', 'glow',
+        # 3D
+        'flip3d', 'rotate3d', 'cardflip', 'float3d',
+    })
+    
+    # Presets that benefit from transform-style: preserve-3d on the element
+    _3D_ANIMATIONS = frozenset({'flip3d', 'rotate3d', 'cardflip', 'float3d'})
     
     _CSS_IDENT = re.compile(r'^[a-zA-Z_][a-zA-Z0-9_-]*$')
     _CSS_DURATION = re.compile(r'^\d+(\.\d+)?m?s$')
@@ -531,8 +595,11 @@ footer {
         # Animation (GPU-optimized)
         if 'animate' in attrs:
             selector = self._build_selector(node)
+            anim_name = self._animation_name(attrs['animate'])
             anim_shorthand = self._generate_animation(attrs['animate'])
             rules = ['will-change: transform, opacity;', f'animation: {anim_shorthand};']
+            if anim_name in self._3D_ANIMATIONS:
+                rules.append('transform-style: preserve-3d;')
             css_rule = f"{selector} {{\n  " + "\n  ".join(rules) + "\n}"
             self.styles.append(css_rule)
     
@@ -581,6 +648,12 @@ footer {
             self._ensure_keyframes(name)
         
         return f"{name} {duration} {timing}"
+    
+    def _animation_name(self, anim_def: Any) -> str:
+        """Extract the animation name (first token) from an animate: value"""
+        parts = str(anim_def).split()
+        name = parts[0] if parts else 'fade'
+        return name if self._CSS_IDENT.match(name) else 'fade'
     
     def _ensure_keyframes(self, name: str):
         """Emit a default fade/slide @keyframes block for custom animation names"""

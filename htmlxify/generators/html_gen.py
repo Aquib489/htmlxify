@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Dict, Any, List, Tuple
 import json
 
+from htmlxify.utils.directives import interpolate
+
 
 class HTMLGenerator:
     """
@@ -47,6 +49,7 @@ class HTMLGenerator:
         self.filename = filename
         self.output: List[str] = []
         self.current_line = 0
+        self.vars: Dict[str, Any] = ast.get('vars', {}) if isinstance(ast, dict) else {}
     
     def generate(self) -> Tuple[str, str]:
         """
@@ -122,7 +125,9 @@ class HTMLGenerator:
                 self._generate_node(child, depth)
         
         elif node_type == 'Element':
-            self._generate_element(node, depth)
+            # Directive elements produce no HTML of their own
+            if node.get('tag') not in ('set', 'use'):
+                self._generate_element(node, depth)
         
         elif node_type == 'Text':
             self._generate_text(node)
@@ -184,7 +189,25 @@ class HTMLGenerator:
             'itemscope', 'nomodule', 'playsinline'
         }
         
+        has_api_call = any(k in attrs for k in ('⚡-call', '@-call'))
+        
         for key, value in attrs.items():
+            # Compile-time-only attribute consumed by css_gen
+            if str(key) == 'animate':
+                continue
+            
+            # Client-side directives: if:/each: -> data attributes for the JS runtime
+            if str(key) in ('if', 'each'):
+                safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
+                self.output.append(f' data-{key}="{safe_val}"')
+                continue
+            
+            # API call options only meaningful alongside ⚡-call/@-call
+            if has_api_call and str(key) in ('method', 'params'):
+                safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
+                self.output.append(f' data-api-{key}="{safe_val}"')
+                continue
+            
             # SECURITY: reject dangerous URL schemes (javascript:, vbscript:, data:)
             if str(key).lower() in self.URL_ATTRIBUTES and not self._is_safe_url(str(key).lower(), value):
                 continue
@@ -196,6 +219,7 @@ class HTMLGenerator:
                     endpoint = value.get('endpoint', '')
                 else:
                     endpoint = str(value)
+                endpoint = interpolate(endpoint, self.vars)
                 
                 safe_endpoint = html_escape_module.escape(endpoint, quote=True)
                 self.output.append(f' data-api-call="{safe_endpoint}"')
@@ -207,6 +231,7 @@ class HTMLGenerator:
                     data_key = value.get('key', '')
                 else:
                     data_key = str(value)
+                data_key = interpolate(data_key, self.vars)
                 
                 safe_key = html_escape_module.escape(data_key, quote=True)
                 self.output.append(f' data-dynamic="{safe_key}"')
@@ -217,9 +242,11 @@ class HTMLGenerator:
                 self.output.append(f' {safe_key}')
             
             else:
-                # Regular attribute with value
+                # Regular attribute with value ($var interpolation applies)
                 safe_key = html_escape_module.escape(str(key), quote=True)
-                safe_value = html_escape_module.escape(str(value), quote=True)
+                safe_value = html_escape_module.escape(
+                    interpolate(str(value), self.vars), quote=True
+                )
                 self.output.append(f' {safe_key}="{safe_value}"')
     
     def _is_safe_url(self, attr_key: str, value: Any) -> bool:
@@ -262,7 +289,7 @@ class HTMLGenerator:
             self.output.append(text)
         else:
             # SECURITY: Escape HTML entities to prevent XSS
-            safe_text = html_escape_module.escape(text)
+            safe_text = html_escape_module.escape(interpolate(text, self.vars))
             self.output.append(safe_text)
 
 

@@ -311,6 +311,51 @@ js{
 
 `js{...}` code runs *after* the generated runtime, so it can use `apiHandlers`, `updateBinding()`, and `animationUtils`. For smaller styling needs, per-element `style:` and `animate:` attributes also compile into the stylesheet. Note: `css {` with a space is an element, not a block.
 
+### Variables, Partials & Directives
+
+**Variables** — `set()` defines `$vars`, interpolated in text and quoted attributes:
+
+```markup
+set(site: "Acme", year: 2026)
+h1 { Welcome to $site }
+a(href: "/$site/docs", title: "${site} docs") { Docs }
+```
+
+Unknown `$names` stay literal — that's what makes `each` item placeholders work.
+
+**Partials** — `use()` inlines a file from `partials/`, `_partials/`, `components/`, or the same directory:
+
+```markup
+use(name: "navbar", title: "Hi")   // -> partials/navbar.htmlxify
+```
+
+Extra attributes on `use` become `$vars` inside the partial. Partials can nest `use()` (depth-limited, cycle-safe) and contain `css{}`/`js{}` blocks.
+
+**Client-side directives** — `if:`/`each:` compile to `data-*` attributes handled by the generated JS runtime:
+
+```markup
+div(if: "loggedIn") { Member area }
+li(each: "todos") { $item.name — $index }
+```
+
+Data comes from `window.__HTMLXIFY_DATA` or `⚡-data` bindings. Inside `each`, `$item`, `$item.field`, and `$index` are substituted per row.
+
+**API options** — `⚡-call` accepts `method:` and `params:`:
+
+```markup
+button(⚡-call: "getUser", method: "GET", params: "id=42") { Load }
+```
+
+**Project mode** — point the CLI at a directory to compile every page at once (files/dirs named `partials`, `_partials`, `components`, or starting with `_` are skipped):
+
+```bash
+htmlxify src/ dist/
+```
+
+### Animation Presets
+
+`animate: "name duration timing"` supports 12 built-in presets — 2D (`fade`, `slide`, `bounce`, `spin`, `float`, `pulse`, `shake`, `glow`) and 3D (`flip3d`, `rotate3d`, `cardflip`, `float3d`, which auto-get `transform-style: preserve-3d`). Custom names get a generic fade keyframes; override any preset with your own `@keyframes` inside a `css{}` block. Helper classes `.perspective` and `.preserve-3d` are included for multi-element 3D scenes.
+
 ### Nesting
 
 ```markup

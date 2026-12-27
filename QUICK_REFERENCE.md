@@ -82,6 +82,40 @@ js{
 // 'css {' with a space is an element, NOT a block.
 ```
 
+### Variables & Partials
+```markup
+set(site: "Acme", year: 2026)
+p { Welcome to $site ($year) }        // -> Welcome to Acme (2026)
+a(href: "/$site") { link }            // interpolated in quoted attrs too
+
+use(name: "nav", title: "Hi")         // inlines partials/nav.htmlxify
+// partials/ _partials/ components/ dirs are searched, then same dir.
+// use attrs become $vars inside the partial.
+```
+
+### Directives (client-side, need JS runtime)
+```markup
+div(if: "loggedIn") { Member area }    // hidden unless data says truthy
+li(each: "todos") { $item.name — $index }  // repeats per array item
+// Data source: window.__HTMLXIFY_DATA = { loggedIn: true, todos: [...] }
+// or ⚡-data bindings. $item / $item.field / $index inside each.
+```
+
+### API Call Options
+```markup
+button(⚡-call: "getUser", method: "GET", params: "id=42") { Load }
+// method: GET|POST|... (default POST), params appended to URL query.
+```
+
+### Animation Presets
+```
+fade slide bounce spin float pulse shake glow          (2D)
+flip3d rotate3d cardflip float3d                        (3D, preserve-3d auto)
+animate: "name duration timing"  e.g. animate: "flip3d 3s ease-in-out"
+custom names -> generic fade keyframes; override via css{ @keyframes x {...} }
+helpers: .perspective .preserve-3d classes
+```
+
 ### Nesting
 ```markup
 div {

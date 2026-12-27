@@ -19,12 +19,15 @@ class JSGenerator:
         self.scripts: List[str] = []
         self.api_calls: Set[str] = set()
         self.data_bindings: Set[str] = set()
+        self.has_directives: bool = False
     
     def generate(self) -> str:
         """Generate all JavaScript"""
         self._scan_ast(self.ast)
         self._generate_api_handlers()
         self._generate_data_bindings()
+        if self.has_directives:
+            self._generate_directive_runtime()
         if self.api_calls or self.data_bindings:
             self._generate_animation_cleanup()
         
@@ -76,6 +79,10 @@ class JSGenerator:
                         binding = data_val.get('key', '')
                     if binding:
                         self.data_bindings.add(str(binding))
+            
+            # if:/each: client-side directives need the runtime
+            if 'if' in attrs or 'each' in attrs:
+                self.has_directives = True
         
         # Recurse
         for child in node.get('children', []):
@@ -133,16 +140,20 @@ const apiHandlers = {
             code += f"""  {ep_json}: async function(element) {{
     try {{
       const plan = element.getAttribute('data-plan');
-      const url = plan 
+      const method = (element.getAttribute('data-api-method') || 'POST').toUpperCase();
+      const params = element.getAttribute('data-api-params') || '';
+      let url = plan 
         ? API_BASE_URL + {ep_path_slash} + plan 
         : API_BASE_URL + {ep_path};
+      if (params) url += (url.includes('?') ? '&' : '?') + params;
       
+      const isGet = method === 'GET' || method === 'HEAD';
       const response = await fetch(url, {{
-        method: 'POST',
-        headers: {{
+        method: method,
+        headers: isGet ? {{}} : {{
           'Content-Type': 'application/json',
         }},
-        body: JSON.stringify({{ timestamp: new Date().toISOString() }})
+        body: isGet ? undefined : JSON.stringify({{ timestamp: new Date().toISOString() }})
       }});
       
       if (!response.ok) throw new Error(`HTTP ${{response.status}}`);
@@ -207,6 +218,69 @@ function updateBinding(key, value) {
 // Example: updateBinding('myData', 'new value');
 """
         
+        self.scripts.append(code)
+    
+    def _generate_directive_runtime(self):
+        """Runtime for if:/each: client-side directives"""
+        code = """// Conditional (if:) and repeat (each:) directives
+const __htmlxifyData = () => window.__HTMLXIFY_DATA || {};
+const __lookup = (key) => {
+  if (typeof dataBindings !== 'undefined' && key in dataBindings) return dataBindings[key];
+  const d = __htmlxifyData();
+  return key in d ? d[key] : undefined;
+};
+const __resolvePath = (item, path) =>
+  path.split('.').reduce((o, k) => (o == null ? o : o[k]), item);
+
+function __applyIfDirectives() {
+  document.querySelectorAll('[data-if]').forEach(el => {
+    const key = el.getAttribute('data-if');
+    const v = __lookup(key);
+    // unresolved keys leave the element visible
+    if (v !== undefined && !v) el.style.display = 'none';
+  });
+}
+
+function __applyEachDirectives() {
+  document.querySelectorAll('[data-each]').forEach(tpl => {
+    const key = tpl.getAttribute('data-each');
+    const raw = __lookup(key);
+    const list = Array.isArray(raw) ? raw : (raw == null ? [] : [raw]);
+    const parent = tpl.parentNode;
+    if (!parent) return;
+    const marker = document.createComment('htmlxify-each:' + key);
+    parent.insertBefore(marker, tpl);
+
+    const renderItem = (item, index) => {
+      const clone = tpl.cloneNode(true);
+      clone.removeAttribute('data-each');
+      const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        node.textContent = node.textContent.replace(
+          /\\$(item|index)(?:\\.(\\w+))?/g,
+          (m, name, prop) => {
+            const src = name === 'index' ? index : item;
+            const v = prop ? __resolvePath(src, prop) : src;
+            return v == null ? '' : String(v);
+          }
+        );
+      }
+      return clone;
+    };
+
+    list.forEach((item, i) => parent.insertBefore(renderItem(item, i), marker));
+    tpl.remove();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  __applyEachDirectives();
+  __applyIfDirectives();
+});
+document.addEventListener('dataUpdate', function() {
+  __applyIfDirectives();
+});"""
         self.scripts.append(code)
     
     def _generate_animation_cleanup(self):
