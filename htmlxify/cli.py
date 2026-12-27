@@ -39,7 +39,7 @@ def main():
     parser.add_argument(
         '--version',
         action='version',
-        version='htmlxify Compiler 1.0.0'
+        version='htmlxify Compiler 1.0.5'
     )
     
     parser.add_argument(
@@ -112,11 +112,13 @@ def main():
         html_gen = HTMLGenerator(ast, input_path.name)
         html, source_map = html_gen.generate()
         
-        html_path = output_dir / input_path.name.replace('.htmlx', '.html').replace('.htmlxify', '.html')
+        out_stem = input_path.stem  # strips .htmlx or .htmlxify correctly
+
+        html_path = output_dir / f'{out_stem}.html'
         html_path.write_text(html, encoding='utf-8')
         
         # Write source map
-        source_map_path = output_dir / (html_path.name + '.map')
+        source_map_path = output_dir / f'{out_stem}.html.map'
         source_map_path.write_text(source_map, encoding='utf-8')
         
         print(f"✓ Generated {html_path}")
@@ -128,7 +130,7 @@ def main():
         css_gen = CSSGenerator(ast)
         css = css_gen.generate()
         
-        css_path = output_dir / input_path.name.replace('.htmlx', '.css').replace('.htmlxify', '.css')
+        css_path = output_dir / f'{out_stem}.css'
         css_path.write_text(css, encoding='utf-8')
         print(f"✓ Generated {css_path}")
         
@@ -139,7 +141,7 @@ def main():
         js_gen = JSGenerator(ast)
         js = js_gen.generate()
         
-        js_path = output_dir / input_path.name.replace('.htmlx', '.js').replace('.htmlxify', '.js')
+        js_path = output_dir / f'{out_stem}.js'
         js_path.write_text(js, encoding='utf-8')
         print(f"✓ Generated {js_path}")
         

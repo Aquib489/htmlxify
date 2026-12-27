@@ -16,14 +16,19 @@ license_text = license_file.read_text(encoding='utf-8') if license_file.exists()
 
 setup(
     name='htmlxify',
-    version='1.0.2',
+    version='1.0.5',
     description='htmlxify - A simplified web markup language compiler that transpiles to HTML, CSS, and JavaScript',
     long_description=long_description,
     long_description_content_type='text/markdown',
     
     author='Aquib489',
     author_email='aquib.gaming9@gmail.com',
-    url='https://github.com/Aquib489/htmlxify',
+    url='https://pypi.org/project/htmlxify/',
+    project_urls={
+        'Homepage': 'https://pypi.org/project/htmlxify/',
+        'Repository': 'https://github.com/Aquib489/htmlxify',
+        'Issues': 'https://github.com/Aquib489/htmlxify/issues',
+    },
     
     # Package discovery
     packages=find_packages(exclude=['tests', 'tests.*']),
@@ -92,6 +97,4 @@ setup(
     
     python_requires='>=3.8',
     
-    # License
-    license='GPL-3.0',
 )

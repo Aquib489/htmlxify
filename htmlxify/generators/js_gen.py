@@ -2,6 +2,7 @@
 JS Generator - Secure JavaScript with XSS prevention
 """
 
+import json
 from typing import Dict, Any, List, Set
 
 
@@ -106,12 +107,16 @@ const apiHandlers = {
 """
         
         for endpoint in sorted(self.api_calls):
-            code += f"""  '{endpoint}': async function(element) {{
+            ep = str(endpoint)
+            ep_json = json.dumps(ep)                      # safe JS string literal
+            ep_path = json.dumps('/' + ep)                # safe URL path literal
+            ep_path_slash = json.dumps('/' + ep + '/')
+            code += f"""  {ep_json}: async function(element) {{
     try {{
       const plan = element.getAttribute('data-plan');
       const url = plan 
-        ? API_BASE_URL + '/{endpoint}/' + plan 
-        : API_BASE_URL + '/{endpoint}';
+        ? API_BASE_URL + {ep_path_slash} + plan 
+        : API_BASE_URL + {ep_path};
       
       const response = await fetch(url, {{
         method: 'POST',
@@ -124,7 +129,7 @@ const apiHandlers = {
       if (!response.ok) throw new Error(`HTTP ${{response.status}}`);
       
       const data = await response.json();
-      console.log('{endpoint} response:', data);
+      console.log({ep_json} + ' response:', data);
       
       // Update element with response data
       const parent = element.closest('[data-container]') || element.parentElement;
@@ -135,7 +140,7 @@ const apiHandlers = {
         parent.appendChild(content);
       }}
     }} catch (error) {{
-      console.error('{endpoint} error:', error);
+      console.error({ep_json} + ' error:', error);
       element.textContent = 'Error: ' + error.message;
     }}
   }},
@@ -169,13 +174,13 @@ const dataBindings = {
 """
         
         for binding in sorted(self.data_bindings):
-            code += f"""  '{binding}': null,
+            code += f"""  {json.dumps(str(binding))}: null,
 """
         
         code += """};\n
 function updateBinding(key, value) {
   dataBindings[key] = value;
-  document.querySelectorAll(`[data-dynamic="${key}"]`).forEach(element => {
+  document.querySelectorAll(`[data-dynamic=${JSON.stringify(key)}]`).forEach(element => {
     element.textContent = value;
     element.dispatchEvent(new CustomEvent('dataUpdate', { detail: { key, value } }));
   });

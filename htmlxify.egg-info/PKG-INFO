@@ -1,11 +1,13 @@
 Metadata-Version: 2.4
 Name: htmlxify
-Version: 1.0.2
+Version: 1.0.5
 Summary: htmlxify - A simplified web markup language compiler that transpiles to HTML, CSS, and JavaScript
-Home-page: https://github.com/Aquib489/htmlxify
+Home-page: https://pypi.org/project/htmlxify/
 Author: Aquib489
 Author-email: aquib.gaming9@gmail.com
-License: GPL-3.0
+Project-URL: Homepage, https://pypi.org/project/htmlxify/
+Project-URL: Repository, https://github.com/Aquib489/htmlxify
+Project-URL: Issues, https://github.com/Aquib489/htmlxify/issues
 Keywords: html compiler web markup transpiler htmlxify
 Classifier: Development Status :: 4 - Beta
 Classifier: Intended Audience :: Developers
@@ -53,8 +55,8 @@ Dynamic: description
 Dynamic: description-content-type
 Dynamic: home-page
 Dynamic: keywords
-Dynamic: license
 Dynamic: license-file
+Dynamic: project-url
 Dynamic: requires-dist
 Dynamic: requires-python
 Dynamic: summary

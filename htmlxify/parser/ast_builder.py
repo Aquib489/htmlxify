@@ -17,6 +17,14 @@ class ASTTransformer(Transformer):
     Matches grammar: start: element+
     """
     
+    # Literal text produced by escaped-character tokens
+    _ESCAPED_TOKEN_TEXT = {
+        'ESCAPED_OPEN_BRACE': '{',
+        'ESCAPED_CLOSE_BRACE': '}',
+        'ESCAPED_OPEN_PAREN': '(',
+        'ESCAPED_CLOSE_PAREN': ')',
+    }
+    
     def start(self, children: list) -> Dict[str, Any]:
         """Root: start: element+"""
         elements = [c for c in children if c is not None]
@@ -225,49 +233,83 @@ class ASTTransformer(Transformer):
         }
     
     def text_content(self, children: list) -> Dict[str, Any]:
-        """text_content: text_token+"""
-        text_parts = []
-        for child in children:
-            if isinstance(child, str):
-                text_parts.append(child)
+        """
+        text_content: text_token+
+        Children are Lark Tokens carrying position info. Spacing between
+        tokens is reconstructed from their source positions so text keeps
+        its original whitespace (no invented spaces or line breaks).
+        """
+        tokens = [c for c in children if c is not None]
+        if not tokens:
+            return None
         
-        text = ' '.join(text_parts).strip()
-        if text:
+        parts = []
+        prev_end_line = prev_end_col = None
+        for tok in tokens:
+            text = self._ESCAPED_TOKEN_TEXT.get(
+                getattr(tok, 'type', None), str(tok)
+            )
+            line = getattr(tok, 'line', None)
+            col = getattr(tok, 'column', None)
+            end_line = getattr(tok, 'end_line', line)
+            end_col = getattr(tok, 'end_column', None)
+            
+            if prev_end_line is not None:
+                if line is None or prev_end_line is None or line != prev_end_line:
+                    # Different line (or missing positions): single separator
+                    sep = '\n' if (
+                        line is not None and prev_end_line is not None
+                        and line != prev_end_line
+                    ) else ' '
+                    parts.append(sep)
+                elif col is None or prev_end_col is None or col < prev_end_col:
+                    parts.append(' ')
+                elif col > prev_end_col:
+                    # Same line with a gap: reproduce the original spacing
+                    parts.append(' ' * (col - prev_end_col))
+                # col == prev_end_col: tokens are adjacent, no separator
+            
+            parts.append(text)
+            prev_end_line, prev_end_col = end_line, end_col
+        
+        value = ''.join(parts).strip()
+        if value:
             return {
                 'type': 'Text',
-                'value': text
+                'value': value
             }
         return None
     
-    def text_token(self, children: list) -> str:
-        """text_token: ESCAPED_* | TEXT_CHUNK | WORD"""
-        return str(children[0]) if children else ''
+    def text_token(self, children: list):
+        """text_token: ESCAPED_* | TEXT_CHUNK | WORD - keep Token for positions"""
+        return children[0] if children else None
     
     # ============================================================
     # TERMINAL HANDLERS
     # ============================================================
     
-    def WORD(self, token: Token) -> str:
-        return str(token)
+    def WORD(self, token: Token):
+        # Return the Token itself so text_content can use its position
+        return token
     
-    def TEXT_CHUNK(self, token: Token) -> str:
-        return str(token)
+    def TEXT_CHUNK(self, token: Token):
+        return token
     
-    def ESCAPED_OPEN_BRACE(self, token: Token) -> str:
-        """Convert /{ to literal {"""
-        return '{'
+    def ESCAPED_OPEN_BRACE(self, token: Token):
+        """Keep Token; literal '{' is resolved in text_content"""
+        return token
     
-    def ESCAPED_CLOSE_BRACE(self, token: Token) -> str:
-        """Convert /} to literal }"""
-        return '}'
+    def ESCAPED_CLOSE_BRACE(self, token: Token):
+        """Keep Token; literal '}' is resolved in text_content"""
+        return token
     
-    def ESCAPED_OPEN_PAREN(self, token: Token) -> str:
-        """Convert /( to literal ("""
-        return '('
+    def ESCAPED_OPEN_PAREN(self, token: Token):
+        """Keep Token; literal '(' is resolved in text_content"""
+        return token
     
-    def ESCAPED_CLOSE_PAREN(self, token: Token) -> str:
-        """Convert /) to literal )"""
-        return ')'
+    def ESCAPED_CLOSE_PAREN(self, token: Token):
+        """Keep Token; literal ')' is resolved in text_content"""
+        return token
     
     def ESCAPE(self, token: Token) -> str:
         """Escape keyword - just return the string"""
@@ -301,9 +343,9 @@ class ASTTransformer(Transformer):
         """Raw content from escape blocks - return as-is"""
         return str(token)
     
-    def SLASH(self, token: Token) -> str:
-        """Slash character - return as-is"""
-        return str(token)
+    def SLASH(self, token: Token):
+        """Slash character - keep Token for positions"""
+        return token
 
 
 

@@ -63,7 +63,69 @@ class EscapeBlockPreprocessor:
             replacement = f'__escape_placeholder__ {{ {placeholder} }}'
             result = result[:start_pos] + replacement + result[end_pos + 1:]
         
+        # Escape parentheses that are not attribute lists, so they can
+        # appear literally in text (e.g. "Hi (there)")
+        result = self._escape_stray_parens(result)
+        
         return result
+    
+    def _escape_stray_parens(self, source: str) -> str:
+        """
+        Escape '(' and ')' that do not open an attribute list.
+        
+        An attribute list '(' must be glued to the preceding tag/selector
+        (e.g. 'div(cls: "x")'). A '(' preceded by whitespace or any other
+        character is literal text and is rewritten to the '/(' escape
+        sequence (and ')' to '/)') so the grammar accepts it.
+        Already-escaped '/(' and '/)' sequences are left untouched.
+        """
+        out = []
+        in_attr = False
+        attr_depth = 0
+        quote = None
+        prev_char = ''
+        i = 0
+        n = len(source)
+        
+        while i < n:
+            ch = source[i]
+            
+            if in_attr:
+                out.append(ch)
+                if quote is not None:
+                    if ch == quote:
+                        quote = None
+                elif ch in ('"', "'"):
+                    quote = ch
+                elif ch == '(':
+                    attr_depth += 1
+                elif ch == ')':
+                    attr_depth -= 1
+                    if attr_depth <= 0:
+                        in_attr = False
+                        attr_depth = 0
+                prev_char = ch
+                i += 1
+                continue
+            
+            if ch == '(' and prev_char != '/':
+                # Attribute list only when directly attached to a word
+                # character (end of tag or selector, e.g. 'div#app.box(')
+                if prev_char and (prev_char.isalnum() or prev_char in '_-'):
+                    in_attr = True
+                    attr_depth = 1
+                    out.append(ch)
+                else:
+                    out.append('/(')
+            elif ch == ')' and prev_char != '/':
+                out.append('/)')
+            else:
+                out.append(ch)
+            
+            prev_char = ch
+            i += 1
+        
+        return ''.join(out)
     
     def _find_matching_brace(self, source: str, start: int) -> Tuple[Optional[str], int]:
         """

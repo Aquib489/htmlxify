@@ -4,6 +4,7 @@ Security: All text is HTML-escaped to prevent XSS
 """
 
 import html as html_escape_module
+import re
 from typing import Dict, Any, List, Tuple
 import json
 
@@ -24,6 +25,18 @@ class HTMLGenerator:
         # Deprecated but still valid
         'command', 'keygen', 'menuitem'
     })
+    
+    # Attributes whose values are URLs and must be scheme-checked
+    URL_ATTRIBUTES = frozenset({
+        'href', 'src', 'action', 'formaction', 'poster', 'cite',
+        'background', 'longdesc', 'profile', 'usemap', 'manifest',
+        'xlink:href', 'data', 'ping', 'srcset', 'imagesrcset', 'icon'
+    })
+    
+    # Raster image data: URLs allowed only in image-loading attributes
+    _SAFE_DATA_IMAGE = re.compile(
+        r'data:image/(png|gif|jpe?g|webp|bmp|x-icon|vnd\.microsoft\.icon)[;,]'
+    )
     
     def __init__(self, ast: Dict[str, Any], filename: str):
         self.ast = ast
@@ -133,6 +146,10 @@ class HTMLGenerator:
         }
         
         for key, value in attrs.items():
+            # SECURITY: reject dangerous URL schemes (javascript:, vbscript:, data:)
+            if str(key).lower() in self.URL_ATTRIBUTES and not self._is_safe_url(str(key).lower(), value):
+                continue
+            
             # Handle both ⚡-call and @-call (alias)
             if key == '⚡-call' or key == '@-call':
                 # Backend API call - convert to data attribute
@@ -165,6 +182,25 @@ class HTMLGenerator:
                 safe_key = html_escape_module.escape(str(key), quote=True)
                 safe_value = html_escape_module.escape(str(value), quote=True)
                 self.output.append(f' {safe_key}="{safe_value}"')
+    
+    def _is_safe_url(self, attr_key: str, value: Any) -> bool:
+        """
+        Check a URL attribute value for dangerous schemes.
+        Whitespace/control characters are stripped before checking so
+        obfuscation like 'java\tscript:' is still caught.
+        """
+        normalized = re.sub(r'[\x00-\x20]+', '', str(value)).lower()
+        
+        if normalized.startswith(('javascript:', 'vbscript:')):
+            return False
+        
+        if normalized.startswith('data:'):
+            # data: URLs are only allowed for raster images in src/poster
+            return attr_key in ('src', 'poster') and bool(
+                self._SAFE_DATA_IMAGE.match(normalized)
+            )
+        
+        return True
     
     def _generate_text(self, node: Dict[str, Any]):
         """Generate text node - escaped by default, raw if marked"""

@@ -5,8 +5,8 @@ start: element+
 // Element syntax: tag[.class][#id][(attrs)][{body}]
 element: tag_with_selectors attributes? body?
 
-// Tag with optional selectors
-tag_with_selectors: WORD class_sel* id_sel?
+// Tag with optional selectors (class and id in any order)
+tag_with_selectors: WORD (class_sel | id_sel)*
 
 // Class selector: .classname
 class_sel: "." WORD
@@ -44,7 +44,7 @@ body_item: full_element   -> body_element
          | text_content   -> body_text
 
 // full_element: Has either attributes, body, or both (this disambiguates from plain text)
-full_element: WORD class_sel* id_sel? (attributes body | attributes | body)
+full_element: WORD (class_sel | id_sel)* (attributes body | attributes | body)
 
 // text_content: Text chunks or plain words
 text_content: text_token+
