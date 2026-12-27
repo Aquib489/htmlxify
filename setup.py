@@ -57,7 +57,7 @@ setup(
         'lsprotocol==2023.0.1',
         'mypy==1.7.1',
         'mypy_extensions==1.1.0',
-        'packaging==25.0',
+        'packaging==26.4',
         'pathspec==0.12.1',
         'platformdirs==4.5.0',
         'pluggy==1.6.0',
