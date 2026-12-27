@@ -6,29 +6,40 @@ compatibility: Python 3.8+, htmlxify>=1.0.9
 
 # htmlxify
 
-Install once: `pip install "htmlxify>=1.0.9"`
+Compact markup that compiles to a complete static site: `.html` + `.css` + `.js` + source map, with the asset tags already linked.
 
-Install this skill: copy this directory into your agent's skills folder —
-Claude Code: `~/.claude/skills/htmlxify/`, Cursor/Codex/OpenCode:
-their respective skills directories (or `.agents/skills/` where supported).
+## Setup
 
-Write `page.htmlxify`, then run `python scripts/build.py page.htmlxify dist/`.
-If it fails, fix the reported line and rebuild. Never claim success without a passing build.
-Add `--verbose` only when you need the compiler's step-by-step output.
+```bash
+pip install "htmlxify>=1.0.9"
+```
+
+## Build loop
+
+1. Write the page as `page.htmlxify`.
+2. Compile: `htmlxify page.htmlxify dist/` (`--quiet` prints nothing on success — prefer it in scripts).
+3. If it fails, fix the reported line and rebuild. Never claim success without a passing build.
+4. `--verbose` only when you need the compiler's step-by-step output.
+
+Output: `dist/page.html`, `dist/page.css`, `dist/page.js`, `dist/page.html.map`.
 
 ## Syntax
-    html {
-      head { title { My page } }
-      body {
-        div.card#main {
-          h1 { Title }
-          a(href: "/about") { About }
-          input(type: "text", disabled)
-        }
-      }
+
+```markup
+html {
+  head { title { My page } }
+  body {
+    div.card#main {
+      h1 { Title }
+      a(href: "/about") { About }
+      input(type: "text", disabled)
     }
+  }
+}
+```
 
 ## Rules
+
 - Selectors: `tag.class#id` — classes and id in any order, both repeatable.
 - Text keeps its exact spacing: `and/or`, `cost is $5, ok?`, `(parens)` need no escaping.
 - `word(...)` glued to a word = attributes; `word (...)` spaced = literal text.

@@ -74,7 +74,7 @@ Every character an agent generates costs tokens — and tokens cost money, laten
 - **Whitespace-faithful text** — `and/or`, `$5, ok?`, `(parens)` need no escaping, so generated prose stays compact *and* correct.
 - **Deterministic, fast compiles** — single-pass Lark parser; `--quiet` mode prints nothing on success so agent builds stay cheap.
 - **Small diffs** — edits touch a few characters of source instead of re-indenting nested HTML.
-- **Built-in skill** — `Skill/` ships an agent skill (`SKILL.md` + `scripts/build.py`) so AI tools can write and compile HTMLXIFY correctly on the first try.
+- **Built-in skill** — `Skill/` ships a single-file agent skill (`SKILL.md`, also zipped as `htmlxify-skill.zip`) so AI tools can write and compile HTMLXIFY correctly on the first try.
 
 ### Using the agent skill
 
@@ -88,13 +88,13 @@ cp -r Skill ~/.claude/skills/htmlxify
 # (e.g. .agents/skills/htmlxify/ in the project, or the tool's global skills folder)
 ```
 
-The skill's `description` frontmatter tells the agent when to load it; `scripts/build.py` is a thin wrapper around `htmlxify --quiet` that emits all artifacts (`.html`, `.css`, `.js`, `.map`).
+The skill's `description` frontmatter tells the agent when to load it; agents compile with `htmlxify page.htmlxify dist/ --quiet`, which emits all artifacts (`.html`, `.css`, `.js`, `.map`).
 
 ## ✨ Key Features
 
 - ✅ **Compact Syntax** - brace/selector shorthand, ~28% less source than verbose HTML on benchmark pages (see [BENCHMARK.md](BENCHMARK.md))
 - ✅ **Fast Compilation** - single-pass Lark parser, deterministic output, `--quiet` mode for scripts/agents
-- ✅ **Agent-Ready Skill** - `Skill/` provides SKILL.md + build script for AI assistants
+- ✅ **Agent-Ready Skill** - `Skill/` provides a single-file SKILL.md for AI assistants
 - ✅ **No Configuration** - Works out of the box with sensible defaults
 - ✅ **Auto-Generated CSS** - Comprehensive stylesheet automatically created
 - ✅ **Auto-Generated JS** - API handlers, data bindings, animation utilities
