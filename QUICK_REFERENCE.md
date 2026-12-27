@@ -99,6 +99,22 @@ div(if: "loggedIn") { Member area }    // hidden unless data says truthy
 li(each: "todos") { $item.name — $index }  // repeats per array item
 // Data source: window.__HTMLXIFY_DATA = { loggedIn: true, todos: [...] }
 // or ⚡-data bindings. $item / $item.field / $index inside each.
+// each:/if: re-render automatically when data changes (dataUpdate event).
+```
+
+### Dynamic Data & Forms
+```markup
+div(fetch: "/todos", into: "todos") { Loading... }
+// GETs API_BASE_URL + "/todos" on load, stores JSON under "todos",
+// then each:/if: re-render. method:/params: also work with fetch:.
+// Absolute URLs (https://...) bypass API_BASE_URL.
+
+form {
+  input(name: "email")
+  button(⚡-call: "subscribe") { Subscribe }
+}
+// ⚡-call inside a form fires on SUBMIT (not page load) and sends all
+// form fields as JSON. Outside a form it still auto-fires on load.
 ```
 
 ### API Call Options

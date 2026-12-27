@@ -405,3 +405,50 @@ def test_animate_builtin_no_duplicate_keyframes():
 def test_animate_attr_not_in_html():
     _, html, *_ = compile_src('div(animate: "fade") { X }')
     assert 'animate=' not in html
+
+
+# ---------- Dynamic support: fetch:, form submit, reactive each ----------
+
+def test_fetch_attrs_emit_data_attrs():
+    _, html, *_ = compile_src(
+        'div(fetch: "/todos", into: "todos", method: "GET", params: "limit=10") { Loading }')
+    assert 'data-fetch="/todos"' in html
+    assert 'data-into="todos"' in html
+    assert 'data-api-method="GET"' in html
+    assert 'data-api-params="limit=10"' in html
+
+
+def test_fetch_generates_runtime_and_config():
+    _, _, _, js = compile_src('div(fetch: "/todos") { X }')
+    assert 'data-fetch' in js or '[data-fetch]' in js
+    assert 'API_BASE_URL' in js          # config emitted even without ⚡-call
+    assert 'dataUpdate' in js
+    assert 'data-loaded' in js
+
+
+def test_into_without_fetch_is_plain_attr():
+    _, html, *_ = compile_src('div(into: "x") { X }')
+    assert 'data-into' not in html
+
+
+def test_form_api_call_submit_not_autofire():
+    _, html, _, js = compile_src(
+        'form { input(name: "email") button(⚡-call: "subscribe") { Go } }')
+    assert 'data-api-call="subscribe"' in html
+    assert "addEventListener('submit'" in js
+    assert 'FormData' in js
+    assert 'element.__payload' in js
+
+
+def test_each_rerenders_on_dataupdate():
+    _, _, _, js = compile_src('ul { li(each: "items") { $item } }')
+    assert '__eachRegistry' in js
+    assert '__rerenderEach' in js
+    assert 'htmlxify-each-start' in js
+    # dataUpdate listener must re-render each blocks, not just if:
+    assert '__eachRegistry.forEach(__rerenderEach)' in js
+
+
+def test_no_fetch_no_fetch_runtime():
+    _, _, _, js = compile_src('p { Hello }')
+    assert '[data-fetch]' not in js

@@ -20,15 +20,20 @@ class JSGenerator:
         self.api_calls: Set[str] = set()
         self.data_bindings: Set[str] = set()
         self.has_directives: bool = False
+        self.has_fetch: bool = False
     
     def generate(self) -> str:
         """Generate all JavaScript"""
         self._scan_ast(self.ast)
+        if self.api_calls or self.has_fetch:
+            self._generate_api_config()
         self._generate_api_handlers()
         self._generate_data_bindings()
+        if self.has_fetch:
+            self._generate_fetch_runtime()
         if self.has_directives:
             self._generate_directive_runtime()
-        if self.api_calls or self.data_bindings:
+        if self.api_calls or self.data_bindings or self.has_fetch:
             self._generate_animation_cleanup()
         
         # Author js{...} blocks run last so they can use the generated runtime
@@ -83,17 +88,18 @@ class JSGenerator:
             # if:/each: client-side directives need the runtime
             if 'if' in attrs or 'each' in attrs:
                 self.has_directives = True
+            
+            # fetch: data sources need the fetch runtime
+            if 'fetch' in attrs:
+                self.has_fetch = True
         
         # Recurse
         for child in node.get('children', []):
             self._scan_ast(child)
     
-    def _generate_api_handlers(self):
-        """Generate API handler functions with configurable backend URL"""
-        if not self.api_calls:
-            return
-        
-        code = """// Backend API Configuration
+    def _generate_api_config(self):
+        """Generate the shared API_BASE_URL configuration"""
+        self.scripts.append("""// Backend API Configuration
 // Users can set the API URL in 3 ways (no compiler changes needed):
 //
 // 1. In your HTML file, add a meta tag:
@@ -108,27 +114,32 @@ class JSGenerator:
 //
 // Priority order (first one found is used):
 //   1. window.API_BASE_URL (highest priority)
-//   2. meta[name="api-url"] content attribute  
+//   2. meta[name="api-url"] content attribute
 //   3. /api (relative URL - same domain as frontend)
 //   4. http://localhost:5000/api (local development default)
 
-const API_BASE_URL = window.API_BASE_URL 
+const API_BASE_URL = window.API_BASE_URL
   || (function() {
     const meta = document.querySelector('meta[name="api-url"]');
     if (meta) return meta.getAttribute('content');
-    
+
     // Use relative URL if not on localhost
     if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
       return '/api';
     }
-    
+
     // Default to localhost for development
     return 'http://localhost:5000/api';
   })();
 
-console.log('API Configuration - API_BASE_URL:', API_BASE_URL);
+console.log('API Configuration - API_BASE_URL:', API_BASE_URL);""")
 
-// API Handlers (calls backend server)
+    def _generate_api_handlers(self):
+        """Generate API handler functions"""
+        if not self.api_calls:
+            return
+
+        code = """// API Handlers (calls backend server)
 const apiHandlers = {
 """
         
@@ -148,12 +159,17 @@ const apiHandlers = {
       if (params) url += (url.includes('?') ? '&' : '?') + params;
       
       const isGet = method === 'GET' || method === 'HEAD';
+      const payload = element.__payload || {{}};
+      if (isGet && Object.keys(payload).length) {{
+        const qs = new URLSearchParams(payload).toString();
+        url += (url.includes('?') ? '&' : '?') + qs;
+      }}
       const response = await fetch(url, {{
         method: method,
         headers: isGet ? {{}} : {{
           'Content-Type': 'application/json',
         }},
-        body: isGet ? undefined : JSON.stringify({{ timestamp: new Date().toISOString() }})
+        body: isGet ? undefined : JSON.stringify({{ timestamp: new Date().toISOString(), ...payload }})
       }});
       
       if (!response.ok) throw new Error(`HTTP ${{response.status}}`);
@@ -176,13 +192,29 @@ const apiHandlers = {
   }},
 """
         
-        code += """};\n
-// Auto-trigger API handlers on page load
+        code += """};
+// Auto-trigger API handlers on page load.
+// Elements inside (or being) a <form> fire on submit instead of load.
 document.addEventListener('DOMContentLoaded', function() {
   console.log('API_BASE_URL:', API_BASE_URL);
-  
+
   document.querySelectorAll('[data-api-call]').forEach(element => {
     const endpoint = element.getAttribute('data-api-call');
+    const form = element.closest('form');
+    if (form) {
+      // Form submission: serialize fields into the request payload
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        element.__payload = Object.fromEntries(new FormData(form));
+        if (apiHandlers[endpoint]) {
+          console.log('Submitting form to:', endpoint);
+          apiHandlers[endpoint](element);
+        } else {
+          console.warn('No handler for endpoint:', endpoint);
+        }
+      });
+      return;
+    }
     if (apiHandlers[endpoint]) {
       console.log('Calling API:', endpoint);
       apiHandlers[endpoint](element);
@@ -220,8 +252,43 @@ function updateBinding(key, value) {
         
         self.scripts.append(code)
     
+    def _generate_fetch_runtime(self):
+        """Runtime for fetch: data sources — loads JSON into bindings on page load"""
+        code = """// fetch: data sources
+// Elements with data-fetch load a URL on page load and store the result
+// under data-into (default: the path itself). Results land in
+// window.__HTMLXIFY_DATA and dataBindings, then a dataUpdate event fires
+// so if:/each: directives re-render automatically.
+document.addEventListener('DOMContentLoaded', async function() {
+  const els = Array.from(document.querySelectorAll('[data-fetch]'));
+  await Promise.all(els.map(async function(el) {
+    const path = el.getAttribute('data-fetch');
+    const into = el.getAttribute('data-into') || path;
+    try {
+      let url = /^https?:\\/\\//.test(path) ? path : API_BASE_URL + path;
+      const method = (el.getAttribute('data-api-method') || 'GET').toUpperCase();
+      const params = el.getAttribute('data-api-params') || '';
+      if (params) url += (url.includes('?') ? '&' : '?') + params;
+      const res = await fetch(url, { method: method });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('json') ? await res.json() : await res.text();
+      if (typeof dataBindings !== 'undefined') dataBindings[into] = data;
+      window.__HTMLXIFY_DATA = window.__HTMLXIFY_DATA || {};
+      window.__HTMLXIFY_DATA[into] = data;
+      el.setAttribute('data-loaded', 'true');
+      el.removeAttribute('data-fetch-error');
+      document.dispatchEvent(new CustomEvent('dataUpdate', { detail: { key: into } }));
+    } catch (e) {
+      console.error('fetch: failed for ' + path, e);
+      el.setAttribute('data-fetch-error', e.message);
+    }
+  }));
+});"""
+        self.scripts.append(code)
+
     def _generate_directive_runtime(self):
-        """Runtime for if:/each: client-side directives"""
+        """Runtime for if:/each: client-side directives (reactive on dataUpdate)"""
         code = """// Conditional (if:) and repeat (each:) directives
 const __htmlxifyData = () => window.__HTMLXIFY_DATA || {};
 const __lookup = (key) => {
@@ -236,42 +303,61 @@ function __applyIfDirectives() {
   document.querySelectorAll('[data-if]').forEach(el => {
     const key = el.getAttribute('data-if');
     const v = __lookup(key);
-    // unresolved keys leave the element visible
+    // unresolved keys leave the element visible; resolved falsy hides it
     if (v !== undefined && !v) el.style.display = 'none';
+    else if (v) el.style.display = '';
   });
 }
+
+const __renderEachItem = (tpl, item, index) => {
+  const clone = tpl.cloneNode(true);
+  clone.removeAttribute('data-each');
+  const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    node.textContent = node.textContent.replace(
+      /\\$(item|index)(?:\\.(\\w+))?/g,
+      (m, name, prop) => {
+        const src = name === 'index' ? index : item;
+        const v = prop ? __resolvePath(src, prop) : src;
+        return v == null ? '' : String(v);
+      }
+    );
+  }
+  return clone;
+};
+
+// Registry of rendered each: blocks so they can re-render when data changes
+const __eachRegistry = [];
 
 function __applyEachDirectives() {
   document.querySelectorAll('[data-each]').forEach(tpl => {
     const key = tpl.getAttribute('data-each');
-    const raw = __lookup(key);
-    const list = Array.isArray(raw) ? raw : (raw == null ? [] : [raw]);
     const parent = tpl.parentNode;
     if (!parent) return;
-    const marker = document.createComment('htmlxify-each:' + key);
-    parent.insertBefore(marker, tpl);
-
-    const renderItem = (item, index) => {
-      const clone = tpl.cloneNode(true);
-      clone.removeAttribute('data-each');
-      const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        node.textContent = node.textContent.replace(
-          /\\$(item|index)(?:\\.(\\w+))?/g,
-          (m, name, prop) => {
-            const src = name === 'index' ? index : item;
-            const v = prop ? __resolvePath(src, prop) : src;
-            return v == null ? '' : String(v);
-          }
-        );
-      }
-      return clone;
-    };
-
-    list.forEach((item, i) => parent.insertBefore(renderItem(item, i), marker));
+    const start = document.createComment('htmlxify-each-start:' + key);
+    const end = document.createComment('htmlxify-each-end:' + key);
+    parent.insertBefore(start, tpl);
+    parent.insertBefore(end, tpl.nextSibling);
     tpl.remove();
+    __eachRegistry.push({ tpl, parent, start, end, key });
+    __rerenderEach(__eachRegistry[__eachRegistry.length - 1]);
   });
+}
+
+function __rerenderEach(entry) {
+  const { tpl, parent, start, end, key } = entry;
+  if (!parent.isConnected || !start.isConnected) return;
+  // Remove previously rendered clones (everything between the markers)
+  let n = start.nextSibling;
+  while (n && n !== end) {
+    const next = n.nextSibling;
+    n.remove();
+    n = next;
+  }
+  const raw = __lookup(key);
+  const list = Array.isArray(raw) ? raw : (raw == null ? [] : [raw]);
+  list.forEach((item, i) => parent.insertBefore(__renderEachItem(tpl, item, i), end));
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -280,6 +366,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 document.addEventListener('dataUpdate', function() {
   __applyIfDirectives();
+  __eachRegistry.forEach(__rerenderEach);
 });"""
         self.scripts.append(code)
     

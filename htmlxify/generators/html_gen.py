@@ -190,6 +190,7 @@ class HTMLGenerator:
         }
         
         has_api_call = any(k in attrs for k in ('⚡-call', '@-call'))
+        has_fetch = 'fetch' in attrs
         
         for key, value in attrs.items():
             # Compile-time-only attribute consumed by css_gen
@@ -202,8 +203,19 @@ class HTMLGenerator:
                 self.output.append(f' data-{key}="{safe_val}"')
                 continue
             
-            # API call options only meaningful alongside ⚡-call/@-call
-            if has_api_call and str(key) in ('method', 'params'):
+            # fetch: data source -> fetched on load into a binding
+            if str(key) == 'fetch':
+                safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
+                self.output.append(f' data-fetch="{safe_val}"')
+                continue
+            
+            if str(key) == 'into' and has_fetch:
+                safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
+                self.output.append(f' data-into="{safe_val}"')
+                continue
+            
+            # API call / fetch options
+            if (has_api_call or has_fetch) and str(key) in ('method', 'params'):
                 safe_val = html_escape_module.escape(interpolate(str(value), self.vars), quote=True)
                 self.output.append(f' data-api-{key}="{safe_val}"')
                 continue

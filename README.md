@@ -338,7 +338,25 @@ div(if: "loggedIn") { Member area }
 li(each: "todos") { $item.name — $index }
 ```
 
-Data comes from `window.__HTMLXIFY_DATA` or `⚡-data` bindings. Inside `each`, `$item`, `$item.field`, and `$index` are substituted per row.
+Data comes from `window.__HTMLXIFY_DATA`, `⚡-data` bindings, or `fetch:` sources (below). Inside `each`, `$item`, `$item.field`, and `$index` are substituted per row. Both directives re-render automatically when a `dataUpdate` event fires.
+
+**Dynamic data** — `fetch:` loads a URL on page load and stores the result under `into:` (default: the path), feeding `each:`/`if:` automatically:
+
+```markup
+div(fetch: "/todos", into: "todos") { Loading... }
+ul { li(each: "todos") { $item.name } }
+```
+
+Absolute `https://` URLs bypass `API_BASE_URL`; `method:`/`params:` work with `fetch:` too. The element gets `data-loaded`/`data-fetch-error` attributes so you can style loading/error states in `css{}`.
+
+**Forms** — a `⚡-call` element inside a `<form>` fires on submit (not page load) and sends all form fields as JSON:
+
+```markup
+form {
+  input(name: "email", type: "email")
+  button(⚡-call: "subscribe") { Subscribe }
+}
+```
 
 **API options** — `⚡-call` accepts `method:` and `params:`:
 

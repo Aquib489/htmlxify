@@ -51,7 +51,9 @@ html {
 - Author blocks (glued brace, raw content): `css{ ... }` appends to the `.css` file, `js{ ... }` appends to the `.js` file. `css {` with a space is an element, not a block.
 - Variables: `set(key: "value")` anywhere; interpolate with `$key` in text and `"$key"`/`"${key}"` in quoted attrs. Unknown `$names` stay literal (needed for `each`).
 - Partials: `use(name: "nav", title: "Hi")` inlines `partials/nav.htmlxify` (also `_partials/`, `components/`, or same dir). Extra attrs become variables inside the partial.
-- Directives: `if: "key"` hides element when `window.__HTMLXIFY_DATA.key`/`dataBindings.key` is falsy; `each: "key"` repeats element per array item with `$item`, `$item.field`, `$index`.
+- Directives: `if: "key"` hides element when `window.__HTMLXIFY_DATA.key`/`dataBindings.key` is falsy; `each: "key"` repeats element per array item with `$item`, `$item.field`, `$index`. Both re-render on `dataUpdate`.
+- Dynamic data: `div(fetch: "/todos", into: "todos")` GETs on load into `__HTMLXIFY_DATA`/bindings (absolute `https://` URLs bypass API_BASE_URL). `method:`/`params:` also work with `fetch:`.
+- Forms: `⚡-call` inside a `form` fires on submit and sends all fields as JSON; outside a form it auto-fires on load.
 - API calls: `button(⚡-call: "ep", method: "GET", params: "a=1")` — method defaults POST, params append to URL.
 - Animations: `animate: "name duration timing"` — presets: fade, slide, bounce, spin, float, pulse, shake, glow, flip3d, rotate3d, cardflip, float3d. Custom names get a default fade keyframes; define your own via `css{ @keyframes ... }`.
 - Per-element styling without blocks: `style: "prop: value"` and `animate: name` attributes.
