@@ -1,0 +1,7 @@
+footer.site-footer {
+  p { © 2025 $product — Built with htmlxify }
+  div.social {
+    a(href: "#", rel: "noopener") { Twitter }
+    a(href: "#", rel: "noopener") { GitHub }
+  }
+}

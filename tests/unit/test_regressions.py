@@ -3,6 +3,7 @@ Regression tests for bugs fixed in 1.0.5 / 1.0.6
 """
 
 import pytest
+from pathlib import Path
 from htmlxify.parser.ast_builder import ASTBuilder
 from htmlxify.parser.escape_preprocessor import EscapeBlockPreprocessor
 from htmlxify.parser.indent_processor import IndentationProcessor
@@ -533,3 +534,115 @@ def test_each_attr_interpolation_runtime():
     _, _, _, js = compile_src('a(each: "links") { x }')
     assert '__substitute' in js
     assert 'el.attributes' in js
+
+
+# ---------- Compile-time logic (@if/@each) & prop objects (1.4.0) ----------
+
+def _compile_file_source(source: str, tmp_path=None):
+    """Full CLI-equivalent pipeline including server logic + directives."""
+    from htmlxify.utils.server_logic import ServerLogicPreprocessor
+    from htmlxify.utils.directives import resolve_uses, collect_vars, strip_directives
+    pp = EscapeBlockPreprocessor()
+    pre = pp.preprocess(source)
+    pre = ServerLogicPreprocessor().preprocess(pre)
+    ast = pp.restore_escape_content(ASTBuilder(pre, 'test').parse())
+    ast = IndentationProcessor().process(ast)
+    ast = resolve_uses(ast, tmp_path or Path('.'))
+    ast['vars'] = collect_vars(ast)
+    ast = strip_directives(ast)
+    return ast
+
+
+def test_compile_time_if_keeps_and_drops():
+    ast = _compile_file_source('''
+        set(n: 5)
+        html { body {
+          @if(n > 3) { p { Big } }
+          @if(n < 3) { p { Small } }
+          @unless(n > 10) { p { Not huge } }
+        } }''')
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert 'Big' in html and 'Not huge' in html
+    assert 'Small' not in html
+
+
+def test_compile_time_each_expands():
+    ast = _compile_file_source('''
+        set(items: '["a", "b", "c"]')
+        html { body { ul { @each(x: items) { li { $index:$x } } } } }''')
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert html.count('<li>') == 3
+    assert '0:a' in html and '2:c' in html
+
+
+def test_compile_time_each_dict_fields_and_range():
+    ast = _compile_file_source('''
+        set(users: '[{"name":"Al","role":"admin"}]')
+        html { body {
+          table { @each(u: users) { tr { td { $u.name } td { $u.role } } } }
+          @each(i: range(2)) { p { n$i } }
+        } }''')
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert 'Al' in html and 'admin' in html
+    assert 'n0' in html and 'n1' in html
+
+
+def test_compile_time_nested_each():
+    ast = _compile_file_source('''
+        set(depts: '[{"name":"Eng","members":["A","B"]}]')
+        html { body { @each(d: depts) {
+          h2 { $d.name }
+          @each(m: d.members) { p { $d.name-$m } }
+        } } }''')
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert 'Eng-A' in html and 'Eng-B' in html
+
+
+def test_expr_functions_and_operators():
+    ast = _compile_file_source('''
+        set(name: "World", scores: '[1,2,3]', flag: true)
+        html { body {
+          @if(len(scores) == 3 and flag) { p { ok-$name } }
+          @if(sum(scores) > 5 or name == "X") { p { sum-ok } }
+        } }''')
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert 'ok-World' in html and 'sum-ok' in html
+
+
+def test_dotted_var_interpolation():
+    _, html, *_ = compile_src(
+        'set() { } p { hi }')
+    # dotted interpolation needs vars with dict values -> test via interpolate()
+    from htmlxify.utils.directives import interpolate
+    assert interpolate('Hello $user.name', {'user': {'name': 'Ann'}}) == 'Hello Ann'
+    assert interpolate('$user.missing', {'user': {}}) == '$user.missing'
+    assert interpolate('$plain', {'plain': 'x'}) == 'x'
+
+
+def test_use_props_objects(tmp_path):
+    from htmlxify.utils.directives import resolve_uses, collect_vars, strip_directives
+    (tmp_path / 'partials').mkdir()
+    (tmp_path / 'partials' / 'card.htmlxify').write_text(
+        'div { h3 { $props.title } p { $props.body } span { $extra } }',
+        encoding='utf-8')
+    ast = ASTBuilder('body { use(name: "card", props: \'{"title":"T","body":"B"}\', extra: "E") }', 't').parse()
+    ast = resolve_uses(ast, tmp_path)
+    ast = strip_directives(ast)
+    ast['vars'] = collect_vars(ast)
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert 'T' in html and 'B' in html and 'E' in html
+    assert '$props' not in html
+
+
+def test_use_same_partial_twice_scoped(tmp_path):
+    from htmlxify.utils.directives import resolve_uses, collect_vars, strip_directives
+    (tmp_path / 'partials').mkdir()
+    (tmp_path / 'partials' / 'item.htmlxify').write_text('p { $label }', encoding='utf-8')
+    ast = ASTBuilder(
+        'body { use(name: "item", label: "first") use(name: "item", label: "second") }',
+        't').parse()
+    ast = resolve_uses(ast, tmp_path)
+    ast = strip_directives(ast)
+    ast['vars'] = collect_vars(ast)
+    html, _ = HTMLGenerator(ast, 't').generate()
+    assert 'first' in html and 'second' in html

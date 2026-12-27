@@ -49,7 +49,9 @@ html {
 - `escape` is a reserved keyword; avoid it as plain text before a `{`.
 - `javascript:`/`vbscript:`/`data:` URLs in href/src are dropped by the compiler.
 - Author blocks (glued brace, raw content): `css{ ... }` appends to the `.css` file, `js{ ... }` appends to the `.js` file. `css {` with a space is an element, not a block.
-- Variables: `set(key: "value")` anywhere; interpolate with `$key` in text and `"$key"`/`"${key}"` in quoted attrs. Unknown `$names` stay literal (needed for `each`).
+- Compile-time logic: `@if(expr){...}` / `@unless(expr){...}` / `@each(item: expr){...}` evaluate at build time against `set()` vars — expressions support arithmetic, comparisons, `len()`, `range()`, lists/dicts, `$item.field`, `$index`, nesting. Not inside quoted attr values.
+- Prop objects: `use(name: "x", props: '{"a":1,"list":[1,2]}')` — inside the partial use `$props.a`, `$a`, or `$props.list`; props also feed the partial's `@if`/`@each`. Same partial reusable with different props.
+- Variables: `set(key: "value")` anywhere; interpolate with `$key`, `$key.field`, `"$key"`/`"${key}"` in quoted attrs. set() values auto-parse JSON (lists/dicts/numbers/bools). Unknown `$names` stay literal (needed for `each`).
 - Partials: `use(name: "nav", title: "Hi")` inlines `partials/nav.htmlxify` (also `_partials/`, `components/`, or same dir). Extra attrs become variables inside the partial.
 - Directives: `if: "key"` hides element when `window.__HTMLXIFY_DATA.key`/`dataBindings.key` is falsy; `each: "key"` repeats element per array item with `$item`, `$item.field`, `$index`. Both re-render on `dataUpdate`.
 - Dynamic data: `div(fetch: "/todos", into: "todos")` GETs on load into `__HTMLXIFY_DATA`/bindings (absolute `https://` URLs bypass API_BASE_URL). `method:`/`params:` also work with `fetch:`; `refresh: "5"` polls every 5s; `window.__htmlxifyRefresh()` re-fetches manually from `js{}`.

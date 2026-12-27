@@ -1,0 +1,9 @@
+nav.main-nav {
+  a.brand(href: "#/") { $product }
+  div.links {
+    a(href: "#/", class: "$navHome") { Home }
+    a(href: "#/pricing", class: "$navPricing") { Pricing }
+    a(href: "#/about", class: "$navAbout") { About }
+  }
+  a.cta-button(href: "#/pricing") { Get Started }
+}

@@ -93,6 +93,29 @@ use(name: "nav", title: "Hi")         // inlines partials/nav.htmlxify
 // use attrs become $vars inside the partial.
 ```
 
+### Compile-Time Logic (server-side, evaluated at build)
+```markup
+set(count: 3, plans: '[{"name":"Pro","price":19}]', flag: true)
+@if(count > 2) { p { Big tier } }        // kept or dropped at compile time
+@unless(flag) { p { Hidden } }
+@each(plan: plans) {                     // expands to N copies at compile time
+  div.card { h3 { $plan.name } p { $$plan.price/mo } }
+}
+// Expressions: + - * / // % **, == != < <= > >=, and/or/not, in,
+// subscripts a[0], paths a.b, calls: len str int float round min max
+// sum abs range sorted any all join upper lower trim json
+// $item / $item.field / $index inside @each; nesting works.
+// NOTE: @if/@each may appear inline but NOT inside quoted attr values.
+```
+
+### Component Prop Objects
+```markup
+use(name: "card", props: '{"title":"Hi","tags":["a","b"],"featured":true}')
+// Inside the partial: $props.title, $title (flattened), $props.tags
+// props also seed @if/@each inside the partial. Reusing the same
+// partial with different props is safe — vars are scoped per call site.
+```
+
 ### Directives (client-side, need JS runtime)
 ```markup
 div(if: "loggedIn") { Member area }    // hidden unless data says truthy

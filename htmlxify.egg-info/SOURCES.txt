@@ -20,6 +20,7 @@ htmlxify/parser/grammar.lark
 htmlxify/parser/indent_processor.py
 htmlxify/utils/__init__.py
 htmlxify/utils/directives.py
+htmlxify/utils/server_logic.py
 htmlxify/validator/__init__.py
 htmlxify/validator/semantic.py
 language_server/__init__.py

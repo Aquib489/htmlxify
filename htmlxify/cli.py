@@ -17,6 +17,7 @@ from htmlxify.generators.html_gen import HTMLGenerator
 from htmlxify.generators.css_gen import CSSGenerator
 from htmlxify.generators.js_gen import JSGenerator
 from htmlxify.utils.directives import resolve_uses, collect_vars, strip_directives
+from htmlxify.utils.server_logic import ServerLogicPreprocessor
 
 # Directories that hold partials/components rather than compilable pages
 _PARTIAL_DIR_NAMES = {'partials', '_partials', 'components', 'node_modules', '.git'}
@@ -40,9 +41,10 @@ def _compile_file(input_path: Path, output_dir: Path, quiet: bool, verbose: bool
     log(f"\n🔨 Compiling {input_path.name}...\n")
 
     try:
-        # Step 0: Preprocess escape/raw blocks
+        # Step 0: Preprocess escape/raw blocks, then compile-time @if/@each
         escape_preprocessor = EscapeBlockPreprocessor()
         processed_source = escape_preprocessor.preprocess(source)
+        processed_source = ServerLogicPreprocessor().preprocess(processed_source)
 
         # Step 1: Parse
         if verbose:
@@ -176,7 +178,7 @@ def main():
     parser.add_argument(
         '--version',
         action='version',
-        version='htmlxify Compiler 1.3.1'
+        version='htmlxify Compiler 1.4.0'
     )
 
     parser.add_argument(

@@ -1,0 +1,14 @@
+div(class: "pricing-card tier-$props.id") {
+  @if(props.featured) {
+    span.badge.featured { Most Popular }
+  }
+  h3 { $props.name }
+  div.price { $props.price / month }
+  p.desc { $props.tagline }
+  ul.features {
+    @each(f: props.features) {
+      li { $f }
+    }
+  }
+  a.btn(href: "#/signup?plan=$props.id", class: "btn-$props.id") { Choose $props.name }
+}

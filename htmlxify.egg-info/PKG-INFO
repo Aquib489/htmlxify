@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: htmlxify
-Version: 1.3.1
+Version: 1.4.0
 Summary: htmlxify - Token-efficient markup language that compiles to HTML, CSS, and JavaScript. Less code, faster builds.
 Home-page: https://pypi.org/project/htmlxify/
 Author: Aquib489
@@ -370,7 +370,19 @@ h1 { Welcome to $site }
 a(href: "/$site/docs", title: "${site} docs") { Docs }
 ```
 
-Unknown `$names` stay literal — that's what makes `each` item placeholders work.
+Unknown `$names` stay literal — that's what makes `each` item placeholders work. `set()` values auto-parse JSON, so lists/dicts/numbers/bools work in expressions, and dotted paths like `$user.name` resolve into nested objects.
+
+**Compile-time logic** — `@if`/`@unless`/`@each` evaluate while compiling, so conditionals and loops produce plain markup with zero runtime cost:
+
+```markup
+set(plans: '[{"name":"Pro","price":19,"featured":true}]', count: 3)
+@if(count > 2) { div.banner { Premium tier } }
+@each(plan: plans) {
+  div.card { h3 { $plan.name } p { $plan.price/mo } }
+}
+```
+
+Expressions support arithmetic (`+ - * / // % **`), comparisons, `and`/`or`/`not`, `in`, subscripts (`items[0]`), paths (`user.name`), and functions (`len`, `range`, `sum`, `json`, `join`, `upper`, …). `$item`/`$item.field`/`$index` substitute per iteration and nesting works. `@if`/`@each` may appear inline but not inside quoted attribute values.
 
 **Partials** — `use()` inlines a file from `partials/`, `_partials/`, `components/`, or the same directory:
 
@@ -378,7 +390,15 @@ Unknown `$names` stay literal — that's what makes `each` item placeholders wor
 use(name: "navbar", title: "Hi")   // -> partials/navbar.htmlxify
 ```
 
-Extra attributes on `use` become `$vars` inside the partial. Partials can nest `use()` (depth-limited, cycle-safe) and contain `css{}`/`js{}` blocks.
+Extra attributes on `use` become `$vars` inside the partial — and are **scoped per call site**, so the same partial can be reused with different props safely. For object props use `props:` with a JSON string (single-quoted):
+
+```markup
+use(name: "card", props: '{"title":"GPU guide","rating":5,"tags":["cuda"]}')
+// inside partial: $props.title, $title, $props.tags all work,
+// and props feed the partial's own @if/@each compile-time directives
+```
+
+Partials can nest `use()` (depth-limited, cycle-safe) and contain `css{}`/`js{}` blocks.
 
 **Client-side directives** — `if:`/`each:` compile to `data-*` attributes handled by the generated JS runtime:
 
