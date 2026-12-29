@@ -18,6 +18,26 @@ pre { escape{ ... } }             // raw block, no space before {
 a(href: "javascript:x") { }      // dangerous URLs are dropped automatically
 ```
 
+### Bare void tags inside a body
+
+An unadorned word inside `{ ... }` is normally literal text. Exactly five
+void tags are exceptions: `br`, `hr`, `img`, `input`, and `wbr`. For example,
+`p { br }` emits a line break, while `p { link }` contains the word `link`,
+not a link element. Other void tags (including `source`, `track`, `area`,
+`base`, and `param`) also stay text when written bare inside a body.
+
+Use explicit empty parentheses or attributes when you mean one of those tags:
+
+```markup
+head { link(rel: "stylesheet", href: "main.css") }
+video { source(src: "clip.mp4", type: "video/mp4") }
+p { escape{ br } }               // literal word br
+```
+
+`link()` and `source()` also explicitly identify elements. This is a syntax
+rule, not a change to the set of HTML void elements. The whitelist avoids
+turning ordinary English words into element nodes unexpectedly.
+
 ## Cheat Sheet
 
 ### Basic Elements
