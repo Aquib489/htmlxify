@@ -197,6 +197,15 @@ def test_english_word_void_tag_stays_text():
     assert child['value'] == 'link'
 
 
+def test_ambiguous_void_tags_require_explicit_element_syntax():
+    for tag in ('link', 'source', 'track', 'area', 'base', 'param'):
+        ast, *_ = compile_src(f'p {{ {tag} }}')
+        assert ast['children'][0]['children'][0]['type'] == 'Text', tag
+        ast, *_ = compile_src(f'p {{ {tag}() }}')
+        child = ast['children'][0]['children'][0]
+        assert child['type'] == 'Element' and child['tag'] == tag, tag
+
+
 def test_void_tag_with_attrs_still_element():
     ast, *_ = compile_src('p { input(type: "text") }')
     child = ast['children'][0]['children'][0]
